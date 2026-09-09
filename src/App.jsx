@@ -93,7 +93,7 @@ export default function ExpiryManager() {
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterLocation, setFilterLocation] = useState("all");
-  const [filterFloor, setFilterFloor] = useState("all"); // 🌟 新增：樓層篩選狀態
+  const [filterFloor, setFilterFloor] = useState("all"); 
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [locations, setLocations] = useState([]);
@@ -138,7 +138,6 @@ export default function ExpiryManager() {
   const [scannerTarget, setScannerTarget] = useState("form");
   const scannerRef = useRef(null);
 
-  // 🌟 自動萃取樓層前綴 (例如: 1樓, 2F, B1)
   const availableFloors = [...new Set(locations.map(loc => {
     const match = loc.match(/^([bB]?\d+(?:樓|[fF])?)/);
     if (match) {
@@ -149,7 +148,6 @@ export default function ExpiryManager() {
     }
     return null;
   }).filter(Boolean))].sort((a, b) => {
-    // 智慧排序：B1 在最前面，接著是數字 1, 2, 3...
     const numA = parseInt(a.replace(/\D/g, '')) || 0;
     const numB = parseInt(b.replace(/\D/g, '')) || 0;
     const isBA = a.startsWith('B');
@@ -177,7 +175,6 @@ export default function ExpiryManager() {
 
   const loadLocalData = (storeName) => {
     setUseLocalMode(true);
-    // 自動相容轉移舊的中文常溫冷凍，轉回系統代碼
     const localProducts = (JSON.parse(localStorage.getItem(`expiry_products_${storeName}`)) || []).map(p => {
         if (p.category === "常溫") return { ...p, category: "room_temp" };
         if (p.category === "冷凍") return { ...p, category: "frozen" };
@@ -1406,7 +1403,7 @@ export default function ExpiryManager() {
                 setCurrentPage(1);
               }}
               className={`flex-shrink-0 px-4 py-2 text-sm font-bold rounded-lg ${
-                filterCategory === "all" && filterFloor === "all"
+                filterCategory === "all" && filterFloor === "all" && filterLocation === "all"
                   ? "bg-white text-slate-800 shadow-sm"
                   : "text-gray-500"
               }`}
@@ -1440,18 +1437,16 @@ export default function ExpiryManager() {
               <Snowflake className="w-4 h-4" /> 冷凍
             </button>
 
-            {/* 🌟 動態生成的樓層按鈕分隔線 */}
             {availableFloors.length > 0 && (
               <div className="w-px h-6 bg-gray-300 mx-1 flex-shrink-0"></div>
             )}
 
-            {/* 🌟 動態萃取出來的「樓層快篩」按鈕 */}
             {availableFloors.map(floor => (
               <button
                 key={floor}
                 onClick={() => {
                   setFilterFloor(filterFloor === floor ? "all" : floor);
-                  setFilterLocation("all"); // 點擊樓層時重置單一地點過濾
+                  setFilterLocation("all");
                   setCurrentPage(1);
                 }}
                 className={`flex-shrink-0 px-3 py-2 text-sm font-bold rounded-lg flex items-center gap-1 ${
@@ -1490,7 +1485,7 @@ export default function ExpiryManager() {
                 value={filterLocation}
                 onChange={(e) => {
                   setFilterLocation(e.target.value);
-                  if (e.target.value !== "all") setFilterFloor("all"); // 選擇明確地點時重置樓層篩選
+                  if (e.target.value !== "all") setFilterFloor("all"); 
                   setCurrentPage(1);
                 }}
                 className="px-3 py-3 bg-white border-2 border-gray-200 rounded-xl text-sm font-bold text-slate-600 outline-none max-w-[120px] truncate"
@@ -1825,9 +1820,8 @@ export default function ExpiryManager() {
                 {isSyncing ? "覆蓋同步中..." : "將目前庫存覆蓋至試算表"}
               </button>
             </div>
-            
-            <h3 className="font-bold text-sm text-slate-700 mb-2 border-b pb-1 flex items-center gap-1">
-              <MapPin className="w-4 h-4" /> 地點設定
+            <h3 className="font-bold text-sm text-slate-700 mb-2 border-b pb-1">
+              地點設定
             </h3>
             <div className="flex gap-2 mb-4">
               <input
@@ -2239,7 +2233,7 @@ export default function ExpiryManager() {
         </div>
       )}
 
-      {/* 🌟 新增/編輯商品的彈出視窗 */}
+      {/* 🌟 新增/編輯商品的彈出視窗結構優化 */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] flex items-center justify-center p-4 sm:p-6">
           <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-gray-100 max-h-[90vh]">
