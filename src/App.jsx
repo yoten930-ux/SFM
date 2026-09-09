@@ -93,17 +93,17 @@ export default function ExpiryManager() {
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterLocation, setFilterLocation] = useState("all");
+  const [filterFloor, setFilterFloor] = useState("all"); // 🌟 新增：樓層篩選狀態
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [locations, setLocations] = useState([]);
   const [newLocationInput, setNewLocationInput] = useState("");
+  const [editingLocationIndex, setEditingLocationIndex] = useState(null);
+  const [editingLocationValue, setEditingLocationValue] = useState("");
+
   const [newPasswordInput, setNewPasswordInput] = useState("");
   const [newStaffPwdInput, setNewStaffPwdInput] = useState("");
   const [isEditingPassword, setIsEditingPassword] = useState(false);
-  
-  // 🌟 新增：管理地點編輯的狀態
-  const [editingLocationIndex, setEditingLocationIndex] = useState(null);
-  const [editingLocationValue, setEditingLocationValue] = useState("");
 
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [calendarDate, setCalendarDate] = useState(new Date());
@@ -115,7 +115,6 @@ export default function ExpiryManager() {
   const itemsPerPage = 15;
   const [selectedIds, setSelectedIds] = useState(new Set());
 
-  // 🌟 分貨(拆分)的狀態管理
   const [isSplitModalOpen, setIsSplitModalOpen] = useState(false);
   const [splitData, setSplitData] = useState({ sourceId: null, qty: 1, location: "" });
 
@@ -139,24 +138,35 @@ export default function ExpiryManager() {
   const [scannerTarget, setScannerTarget] = useState("form");
   const scannerRef = useRef(null);
 
+  // 🌟 自動萃取樓層前綴 (例如: 1樓, 2F, B1)
+  const availableFloors = [...new Set(locations.map(loc => {
+    const match = loc.match(/^([bB]?\d+(?:樓|[fF])?)/);
+    if (match) {
+        const prefix = match[1].toUpperCase();
+        if (prefix.includes('樓') || prefix.includes('F') || prefix.startsWith('B')) {
+            return prefix;
+        }
+    }
+    return null;
+  }).filter(Boolean))].sort((a, b) => {
+    // 智慧排序：B1 在最前面，接著是數字 1, 2, 3...
+    const numA = parseInt(a.replace(/\D/g, '')) || 0;
+    const numB = parseInt(b.replace(/\D/g, '')) || 0;
+    const isBA = a.startsWith('B');
+    const isBB = b.startsWith('B');
+    if (isBA && !isBB) return -1;
+    if (!isBA && isBB) return 1;
+    return numA - numB;
+  });
+
   useEffect(() => {
     const loadLibs = async () => {
       try {
-        await loadScript(
-          "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"
-        );
-        await loadScript(
-          "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
-        );
-        await loadScript(
-          "https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"
-        );
-        await loadScript(
-          "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"
-        );
-        await loadScript(
-          "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"
-        );
+        await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+        await loadScript("https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js");
+        await loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js");
+        await loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js");
+        await loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js");
         setLibrariesLoaded(true);
       } catch (e) {
         showToast("載入外部套件失敗，請檢查網路連線", "error");
@@ -167,26 +177,19 @@ export default function ExpiryManager() {
 
   const loadLocalData = (storeName) => {
     setUseLocalMode(true);
-    const localProducts =
-      JSON.parse(localStorage.getItem(`expiry_products_${storeName}`)) || [];
-    const localSettings = JSON.parse(
-      localStorage.getItem(`expiry_manager_settings_${storeName}`)
-    ) || { locations: ["倉庫A", "展示架", "冷藏室", "冷凍庫"] };
+    // 自動相容轉移舊的中文常溫冷凍，轉回系統代碼
+    const localProducts = (JSON.parse(localStorage.getItem(`expiry_products_${storeName}`)) || []).map(p => {
+        if (p.category === "常溫") return { ...p, category: "room_temp" };
+        if (p.category === "冷凍") return { ...p, category: "frozen" };
+        return p;
+    });
+    
+    const localSettings = JSON.parse(localStorage.getItem(`expiry_manager_settings_${storeName}`)) || { locations: ["倉庫A", "展示架", "冷藏室", "冷凍庫"] };
     setProducts(localProducts);
-    setLocations(localSettings.locations);
+    setLocations(localSettings.locations || []);
 
-    if (localSettings.customPassword) {
-      setStorePasswords((prev) => ({
-        ...prev,
-        [storeName]: localSettings.customPassword,
-      }));
-    }
-    if (localSettings.staffPassword) {
-      setStaffPasswords((prev) => ({
-        ...prev,
-        [storeName]: localSettings.staffPassword,
-      }));
-    }
+    if (localSettings.customPassword) setStorePasswords((prev) => ({ ...prev, [storeName]: localSettings.customPassword }));
+    if (localSettings.staffPassword) setStaffPasswords((prev) => ({ ...prev, [storeName]: localSettings.staffPassword }));
     setLoading(false);
   };
 
@@ -196,8 +199,7 @@ export default function ExpiryManager() {
     if (!firebaseConfig.apiKey) return loadLocalData(auth.store);
 
     try {
-      if (!window.firebase.apps.length)
-        window.firebase.initializeApp(firebaseConfig);
+      if (!window.firebase.apps.length) window.firebase.initializeApp(firebaseConfig);
       const firestoreDb = window.firebase.firestore();
       const firebaseAuth = window.firebase.auth();
 
@@ -210,10 +212,12 @@ export default function ExpiryManager() {
           .collection("products")
           .onSnapshot(
             (snapshot) => {
-              const productsData = snapshot.docs.map((doc) => ({
-                id: doc.id,
-                ...doc.data(),
-              }));
+              const productsData = snapshot.docs.map((doc) => {
+                let data = doc.data();
+                if (data.category === "常溫") data.category = "room_temp";
+                if (data.category === "冷凍") data.category = "frozen";
+                return { id: doc.id, ...data };
+              });
               setProducts(productsData);
               setLoading(false);
             },
@@ -227,19 +231,9 @@ export default function ExpiryManager() {
           .onSnapshot((docSnap) => {
             if (docSnap.exists) {
               const data = docSnap.data();
-              setLocations(
-                data.locations || ["倉庫A", "展示架", "冷藏室", "冷凍庫"]
-              );
-              if (data.customPassword)
-                setStorePasswords((prev) => ({
-                  ...prev,
-                  [auth.store]: data.customPassword,
-                }));
-              if (data.staffPassword)
-                setStaffPasswords((prev) => ({
-                  ...prev,
-                  [auth.store]: data.staffPassword,
-                }));
+              setLocations(data.locations || ["倉庫A", "展示架", "冷藏室", "冷凍庫"]);
+              if (data.customPassword) setStorePasswords((prev) => ({ ...prev, [auth.store]: data.customPassword }));
+              if (data.staffPassword) setStaffPasswords((prev) => ({ ...prev, [auth.store]: data.staffPassword }));
             } else {
               setLocations(["倉庫A", "展示架", "冷藏室", "冷凍庫"]);
             }
@@ -257,9 +251,7 @@ export default function ExpiryManager() {
   useEffect(() => {
     if (formData.barcode && !editingId) {
       const localMatch = products.find(
-        (p) =>
-          String(p.barcode).toLowerCase() ===
-          String(formData.barcode).toLowerCase()
+        (p) => String(p.barcode).toLowerCase() === String(formData.barcode).toLowerCase()
       );
       if (localMatch) {
         setFormData((prev) => ({
@@ -342,44 +334,12 @@ export default function ExpiryManager() {
       : Math.ceil(reminderDays / 2);
 
     if (diffDays < 0)
-      return {
-        status: "expired",
-        label: "已過期",
-        color: "text-red-600",
-        bg: "bg-red-50",
-        bgBar: "bg-red-400",
-        border: "border-red-200",
-        days: Math.abs(diffDays),
-      };
+      return { status: "expired", label: "已過期", color: "text-red-600", bg: "bg-red-50", bgBar: "bg-red-400", border: "border-red-200", days: Math.abs(diffDays) };
     if (diffDays <= dangerThreshold)
-      return {
-        status: "danger",
-        label: "高度警戒",
-        color: "text-red-600",
-        bg: "bg-red-50",
-        bgBar: "bg-red-400",
-        border: "border-red-200",
-        days: diffDays,
-      };
+      return { status: "danger", label: "高度警戒", color: "text-red-600", bg: "bg-red-50", bgBar: "bg-red-400", border: "border-red-200", days: diffDays };
     if (diffDays <= reminderDays)
-      return {
-        status: "warning",
-        label: "中度警戒",
-        color: "text-orange-600",
-        bg: "bg-orange-50",
-        bgBar: "bg-orange-400",
-        border: "border-orange-200",
-        days: diffDays,
-      };
-    return {
-      status: "safe",
-      label: "安全無虞",
-      color: "text-green-600",
-      bg: "bg-green-50",
-      bgBar: "bg-green-400",
-      border: "border-green-200",
-      days: diffDays,
-    };
+      return { status: "warning", label: "中度警戒", color: "text-orange-600", bg: "bg-orange-50", bgBar: "bg-orange-400", border: "border-orange-200", days: diffDays };
+    return { status: "safe", label: "安全無虞", color: "text-green-600", bg: "bg-green-50", bgBar: "bg-green-400", border: "border-green-200", days: diffDays };
   };
 
   const syncSnapshotToGoogleSheets = async (productsToSync) => {
@@ -424,8 +384,7 @@ export default function ExpiryManager() {
   };
 
   const handleStartScanner = (target) => {
-    if (!window.Html5Qrcode)
-      return showToast("掃描套件載入中，請稍後", "warning");
+    if (!window.Html5Qrcode) return showToast("掃描套件載入中，請稍後", "warning");
 
     setScannerTarget(target);
     setIsScannerOpen(true);
@@ -453,13 +412,10 @@ export default function ExpiryManager() {
               fps: 15,
               qrbox: { width: boxWidth, height: boxHeight },
               disableFlip: true,
-              experimentalFeatures: {
-                useBarCodeDetectorIfSupported: true,
-              },
+              experimentalFeatures: { useBarCodeDetectorIfSupported: true },
             },
             (decodedText) => {
-              if (target === "form")
-                setFormData((prev) => ({ ...prev, barcode: decodedText }));
+              if (target === "form") setFormData((prev) => ({ ...prev, barcode: decodedText }));
               else if (target === "search") setSearchQuery(decodedText);
               handleStopScanner();
             },
@@ -481,15 +437,11 @@ export default function ExpiryManager() {
   const handleStopScanner = () => {
     if (scannerRef.current) {
       try {
-        scannerRef.current
-          .stop()
-          .then(() => {
+        scannerRef.current.stop().then(() => {
             scannerRef.current.clear();
             scannerRef.current = null;
             setIsScannerOpen(false);
-          })
-          .catch((err) => {
-            console.warn("停止相機時發生錯誤：", err);
+          }).catch(() => {
             scannerRef.current = null;
             setIsScannerOpen(false);
           });
@@ -522,47 +474,26 @@ export default function ExpiryManager() {
     setFormData(defaultForm);
   };
 
-  // 🌟 處理地點修改儲存
-  const handleEditLocationSubmit = async (index, oldLoc, newLocStr) => {
+  const handleEditLocationSubmit = async (locToEdit, newLocStr) => {
     const newLoc = newLocStr.trim();
-    if (!newLoc) {
-      showToast("地點名稱不能為空", "error");
-      return;
-    }
-    if (newLoc === oldLoc) {
-      setEditingLocationIndex(null);
-      return;
-    }
-    if (locations.includes(newLoc)) {
-      showToast("該地點名稱已存在", "error");
-      return;
-    }
+    if (!newLoc) return showToast("地點名稱不能為空", "error");
+    if (newLoc === locToEdit) return setEditingLocationIndex(null);
+    if (locations.includes(newLoc)) return showToast("該地點名稱已存在", "error");
 
-    const updatedLocations = [...locations];
-    updatedLocations[index] = newLoc;
+    const updatedLocations = locations.map(l => l === locToEdit ? newLoc : l);
 
     try {
       if (useLocalMode) {
         setLocations(updatedLocations);
         localStorage.setItem(
           `expiry_manager_settings_${auth.store}`,
-          JSON.stringify({
-            locations: updatedLocations,
-            customPassword: storePasswords[auth.store],
-            staffPassword: staffPasswords[auth.store],
-          })
+          JSON.stringify({ locations: updatedLocations, customPassword: storePasswords[auth.store], staffPassword: staffPasswords[auth.store] })
         );
-
-        // 同步更新所有擁有舊地點的商品
         let changed = false;
         const updatedProducts = products.map((p) => {
-          if (p.location === oldLoc) {
-            changed = true;
-            return { ...p, location: newLoc };
-          }
+          if (p.location === locToEdit) { changed = true; return { ...p, location: newLoc }; }
           return p;
         });
-
         if (changed) {
           setProducts(updatedProducts);
           localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
@@ -570,31 +501,22 @@ export default function ExpiryManager() {
         }
       } else if (db && auth.store) {
         const batch = db.batch();
-        batch.set(
-          db.collection("stores").doc(auth.store).collection("settings").doc("config"),
-          { locations: updatedLocations },
-          { merge: true }
-        );
-
-        const productsToUpdate = products.filter((p) => p.location === oldLoc);
+        batch.set(db.collection("stores").doc(auth.store).collection("settings").doc("config"), { locations: updatedLocations }, { merge: true });
+        const productsToUpdate = products.filter((p) => p.location === locToEdit);
         productsToUpdate.forEach((p) => {
           batch.update(db.collection("stores").doc(auth.store).collection("products").doc(p.id), { location: newLoc });
         });
-
         await batch.commit();
-
         setLocations(updatedLocations);
-
         if (productsToUpdate.length > 0) {
-          const updatedProducts = products.map((p) => (p.location === oldLoc ? { ...p, location: newLoc } : p));
+          const updatedProducts = products.map((p) => (p.location === locToEdit ? { ...p, location: newLoc } : p));
           setProducts(updatedProducts);
           syncSnapshotToGoogleSheets(updatedProducts);
         }
       }
       setEditingLocationIndex(null);
-      showToast("地點已更新，包含該地點的庫存已同步修正", "success");
+      showToast("地點已更新", "success");
     } catch (err) {
-      console.error("更新地點失敗:", err);
       showToast("更新地點失敗", "error");
     }
   };
@@ -604,7 +526,7 @@ export default function ExpiryManager() {
     const currentUserRole = auth.role === "admin" ? "管理" : "一般";
 
     const isLocationChanged = editingId
-      ? formData.location !== products.find((p) => p.id === editingId)?.location
+      ? formData.location !== products.find(p => p.id === editingId)?.location
       : true;
 
     const dataToSave = {
@@ -617,32 +539,21 @@ export default function ExpiryManager() {
       updatedAt: new Date().toISOString(),
       locationUpdatedAt: isLocationChanged
         ? new Date().toISOString()
-        : products.find((p) => p.id === editingId)?.locationUpdatedAt ||
-          new Date().toISOString(),
+        : (products.find(p => p.id === editingId)?.locationUpdatedAt || new Date().toISOString()),
       lastUpdatedBy: currentUserRole,
     };
 
-    if (dataToSave.quantity <= 0) {
-      dataToSave.isSoldOut = true;
-    } else {
-      dataToSave.isSoldOut = false;
-    }
+    if (dataToSave.quantity <= 0) dataToSave.isSoldOut = true;
+    else dataToSave.isSoldOut = false;
 
     let updatedProducts = [...products];
 
     if (useLocalMode) {
       if (editingId) {
-        updatedProducts = updatedProducts.map((p) =>
-          p.id === editingId ? { ...dataToSave, id: editingId } : p
-        );
+        updatedProducts = updatedProducts.map((p) => p.id === editingId ? { ...dataToSave, id: editingId } : p);
       } else {
         const existingIdx = updatedProducts.findIndex(
-          (p) =>
-            String(p.barcode).toLowerCase() === String(dataToSave.barcode).toLowerCase() &&
-            p.name === dataToSave.name &&
-            p.expiryDate === dataToSave.expiryDate &&
-            p.location === dataToSave.location &&
-            p.receiveDate === dataToSave.receiveDate // 💡 修正2：合併時比對進貨日期
+          (p) => String(p.barcode).toLowerCase() === String(dataToSave.barcode).toLowerCase() && p.name === dataToSave.name && p.expiryDate === dataToSave.expiryDate && p.location === dataToSave.location && p.receiveDate === dataToSave.receiveDate 
         );
         if (existingIdx >= 0) {
           updatedProducts[existingIdx].quantity += dataToSave.quantity;
@@ -654,79 +565,31 @@ export default function ExpiryManager() {
         }
       }
       setProducts(updatedProducts);
-      localStorage.setItem(
-        `expiry_products_${auth.store}`,
-        JSON.stringify(updatedProducts)
-      );
+      localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
       syncSnapshotToGoogleSheets(updatedProducts);
     } else if (db && auth.store) {
       const batch = db.batch();
       if (editingId) {
-        batch.update(
-          db
-            .collection("stores")
-            .doc(auth.store)
-            .collection("products")
-            .doc(editingId),
-          dataToSave
-        );
-        updatedProducts = updatedProducts.map((p) =>
-          p.id === editingId ? { ...dataToSave, id: editingId } : p
-        );
+        batch.update(db.collection("stores").doc(auth.store).collection("products").doc(editingId), dataToSave);
+        updatedProducts = updatedProducts.map((p) => p.id === editingId ? { ...dataToSave, id: editingId } : p);
       } else {
         const existingIdx = products.findIndex(
-          (p) =>
-            String(p.barcode).toLowerCase() === String(dataToSave.barcode).toLowerCase() &&
-            p.name === dataToSave.name &&
-            p.expiryDate === dataToSave.expiryDate &&
-            p.location === dataToSave.location &&
-            p.receiveDate === dataToSave.receiveDate // 💡 修正2：合併時比對進貨日期
+          (p) => String(p.barcode).toLowerCase() === String(dataToSave.barcode).toLowerCase() && p.name === dataToSave.name && p.expiryDate === dataToSave.expiryDate && p.location === dataToSave.location && p.receiveDate === dataToSave.receiveDate 
         );
         if (existingIdx >= 0) {
           const newQty = products[existingIdx].quantity + dataToSave.quantity;
-          batch.update(
-            db
-              .collection("stores")
-              .doc(auth.store)
-              .collection("products")
-              .doc(products[existingIdx].id),
-            {
-              quantity: newQty,
-              isSoldOut: false,
-              updatedAt: dataToSave.updatedAt,
-              lastUpdatedBy: dataToSave.lastUpdatedBy,
-            }
-          );
-          updatedProducts[existingIdx] = {
-            ...updatedProducts[existingIdx],
-            quantity: newQty,
-            isSoldOut: false,
-            updatedAt: dataToSave.updatedAt,
-            lastUpdatedBy: dataToSave.lastUpdatedBy,
-          };
+          batch.update(db.collection("stores").doc(auth.store).collection("products").doc(products[existingIdx].id), { quantity: newQty, isSoldOut: false, updatedAt: dataToSave.updatedAt, lastUpdatedBy: dataToSave.lastUpdatedBy });
+          updatedProducts[existingIdx] = { ...updatedProducts[existingIdx], quantity: newQty, isSoldOut: false, updatedAt: dataToSave.updatedAt, lastUpdatedBy: dataToSave.lastUpdatedBy };
         } else {
-          const newRef = db
-            .collection("stores")
-            .doc(auth.store)
-            .collection("products")
-            .doc();
+          const newRef = db.collection("stores").doc(auth.store).collection("products").doc();
           batch.set(newRef, dataToSave);
           updatedProducts.push({ ...dataToSave, id: newRef.id });
         }
       }
       if (dataToSave.barcode) {
         batch.set(
-          db
-            .collection("master_products")
-            .doc(dataToSave.barcode.replace(/\//g, "_")),
-          {
-            name: dataToSave.name,
-            category: dataToSave.category,
-            reminderDays: dataToSave.reminderDays,
-            hasSecondReminder: dataToSave.hasSecondReminder,
-            reminderDays2: dataToSave.reminderDays2,
-            updatedAt: dataToSave.updatedAt,
-          },
+          db.collection("master_products").doc(dataToSave.barcode.replace(/\//g, "_")),
+          { name: dataToSave.name, category: dataToSave.category, reminderDays: dataToSave.reminderDays, hasSecondReminder: dataToSave.hasSecondReminder, reminderDays2: dataToSave.reminderDays2, updatedAt: dataToSave.updatedAt },
           { merge: true }
         );
       }
@@ -743,40 +606,18 @@ export default function ExpiryManager() {
     if (!source) return;
 
     const moveQty = Number(splitData.qty);
-    if (isNaN(moveQty) || moveQty <= 0 || moveQty >= source.quantity) {
-      showToast("拆分數量必須大於 0 且小於原本總數", "error");
-      return;
-    }
-    if (!splitData.location) {
-      showToast("請選擇新地點", "error");
-      return;
-    }
-    if (splitData.location === source.location) {
-      showToast("新地點不能與原地點相同", "error");
-      return;
-    }
+    if (isNaN(moveQty) || moveQty <= 0 || moveQty >= source.quantity) return showToast("拆分數量必須大於 0 且小於原本總數", "error");
+    if (!splitData.location) return showToast("請選擇新地點", "error");
+    if (splitData.location === source.location) return showToast("新地點不能與原地點相同", "error");
 
     const currentUserRole = auth.role === "admin" ? "管理" : "一般";
     const nowStr = new Date().toISOString();
 
-    const updatedSource = {
-      ...source,
-      quantity: source.quantity - moveQty,
-      updatedAt: nowStr,
-      lastUpdatedBy: currentUserRole,
-    };
-
-    let updatedProducts = products.map((p) =>
-      p.id === source.id ? updatedSource : p
-    );
+    const updatedSource = { ...source, quantity: source.quantity - moveQty, updatedAt: nowStr, lastUpdatedBy: currentUserRole };
+    let updatedProducts = products.map((p) => p.id === source.id ? updatedSource : p);
 
     const existingDestIdx = updatedProducts.findIndex(
-      (p) =>
-        String(p.barcode).toLowerCase() === String(source.barcode).toLowerCase() &&
-        p.name === source.name &&
-        p.expiryDate === source.expiryDate &&
-        p.location === splitData.location &&
-        p.receiveDate === source.receiveDate // 💡 修正 2：確保同一批次的進貨日也相同才合併
+      (p) => String(p.barcode).toLowerCase() === String(source.barcode).toLowerCase() && p.name === source.name && p.expiryDate === source.expiryDate && p.location === splitData.location && p.receiveDate === source.receiveDate 
     );
 
     let destIdToUpdate = null;
@@ -787,15 +628,8 @@ export default function ExpiryManager() {
     if (existingDestIdx >= 0) {
       destIdToUpdate = updatedProducts[existingDestIdx].id;
       newDestQty = updatedProducts[existingDestIdx].quantity + moveQty;
-      updatedProducts[existingDestIdx] = {
-        ...updatedProducts[existingDestIdx],
-        quantity: newDestQty,
-        isSoldOut: false,
-        updatedAt: nowStr,
-        lastUpdatedBy: currentUserRole,
-      };
+      updatedProducts[existingDestIdx] = { ...updatedProducts[existingDestIdx], quantity: newDestQty, isSoldOut: false, updatedAt: nowStr, lastUpdatedBy: currentUserRole };
     } else {
-      // 💡 修正 1：準備乾淨的 payload，不含冗餘的 id
       newDestProductData = { ...source };
       delete newDestProductData.id; 
       newDestProductData.quantity = moveQty;
@@ -803,12 +637,7 @@ export default function ExpiryManager() {
       newDestProductData.updatedAt = nowStr;
       newDestProductData.locationUpdatedAt = nowStr; 
       newDestProductData.lastUpdatedBy = currentUserRole;
-
-      // 產生正確的 ID 供本地陣列使用
-      let generatedId = useLocalMode 
-          ? Date.now().toString() + Math.random().toString(36).substr(2, 5) 
-          : db.collection("stores").doc().id;
-      
+      let generatedId = useLocalMode ? Date.now().toString() + Math.random().toString(36).substr(2, 5) : db.collection("stores").doc().id;
       newDestProductWithId = { ...newDestProductData, id: generatedId };
       updatedProducts.push(newDestProductWithId);
     }
@@ -819,37 +648,16 @@ export default function ExpiryManager() {
       syncSnapshotToGoogleSheets(updatedProducts);
     } else if (db && auth.store) {
       const batch = db.batch();
-      
-      batch.update(
-        db.collection("stores").doc(auth.store).collection("products").doc(source.id),
-        {
-          quantity: updatedSource.quantity,
-          updatedAt: nowStr,
-          lastUpdatedBy: currentUserRole,
-        }
-      );
-
+      batch.update(db.collection("stores").doc(auth.store).collection("products").doc(source.id), { quantity: updatedSource.quantity, updatedAt: nowStr, lastUpdatedBy: currentUserRole });
       if (destIdToUpdate) {
-        batch.update(
-          db.collection("stores").doc(auth.store).collection("products").doc(destIdToUpdate),
-          {
-            quantity: newDestQty,
-            isSoldOut: false,
-            updatedAt: nowStr,
-            lastUpdatedBy: currentUserRole,
-          }
-        );
+        batch.update(db.collection("stores").doc(auth.store).collection("products").doc(destIdToUpdate), { quantity: newDestQty, isSoldOut: false, updatedAt: nowStr, lastUpdatedBy: currentUserRole });
       } else if (newDestProductData) {
-        batch.set(
-          db.collection("stores").doc(auth.store).collection("products").doc(newDestProductWithId.id),
-          newDestProductData
-        );
+        batch.set(db.collection("stores").doc(auth.store).collection("products").doc(newDestProductWithId.id), newDestProductData);
       }
       await batch.commit();
       setProducts(updatedProducts);
       syncSnapshotToGoogleSheets(updatedProducts);
     }
-
     showToast("分貨成功！已分配至新地點", "success");
     setIsSplitModalOpen(false);
   };
@@ -859,99 +667,46 @@ export default function ExpiryManager() {
     if (isNaN(currentQty) || currentQty <= 1) return handleMarkSoldOut(product);
 
     const currentUserRole = auth.role === "admin" ? "管理" : "一般";
-    const updatedProduct = {
-      ...product,
-      quantity: currentQty - 1,
-      updatedAt: new Date().toISOString(),
-      lastUpdatedBy: currentUserRole,
-    };
-
-    let newProductsList = products.map((p) =>
-      p.id === product.id ? updatedProduct : p
-    );
+    const updatedProduct = { ...product, quantity: currentQty - 1, updatedAt: new Date().toISOString(), lastUpdatedBy: currentUserRole };
+    let newProductsList = products.map((p) => p.id === product.id ? updatedProduct : p);
 
     if (useLocalMode) {
       setProducts(newProductsList);
-      localStorage.setItem(
-        `expiry_products_${auth.store}`,
-        JSON.stringify(newProductsList)
-      );
+      localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(newProductsList));
       syncSnapshotToGoogleSheets(newProductsList);
     } else if (db) {
-      await db
-        .collection("stores")
-        .doc(auth.store)
-        .collection("products")
-        .doc(product.id)
-        .update({
-          quantity: currentQty - 1,
-          updatedAt: updatedProduct.updatedAt,
-          lastUpdatedBy: updatedProduct.lastUpdatedBy,
-        });
+      await db.collection("stores").doc(auth.store).collection("products").doc(product.id).update({ quantity: currentQty - 1, updatedAt: updatedProduct.updatedAt, lastUpdatedBy: updatedProduct.lastUpdatedBy });
       syncSnapshotToGoogleSheets(newProductsList);
     }
   };
 
   const handleMarkSoldOut = async (product) => {
     const currentUserRole = auth.role === "admin" ? "管理" : "一般";
-    const updatedProduct = {
-      ...product,
-      isSoldOut: true,
-      updatedAt: new Date().toISOString(),
-      lastUpdatedBy: currentUserRole,
-    };
-
-    let newProductsList = products.map((p) =>
-      p.id === product.id ? updatedProduct : p
-    );
+    const updatedProduct = { ...product, isSoldOut: true, updatedAt: new Date().toISOString(), lastUpdatedBy: currentUserRole };
+    let newProductsList = products.map((p) => p.id === product.id ? updatedProduct : p);
 
     if (useLocalMode) {
       setProducts(newProductsList);
-      localStorage.setItem(
-        `expiry_products_${auth.store}`,
-        JSON.stringify(newProductsList)
-      );
+      localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(newProductsList));
       syncSnapshotToGoogleSheets(newProductsList);
     } else if (db) {
-      await db
-        .collection("stores")
-        .doc(auth.store)
-        .collection("products")
-        .doc(product.id)
-        .update({
-          isSoldOut: true,
-          updatedAt: updatedProduct.updatedAt,
-          lastUpdatedBy: updatedProduct.lastUpdatedBy,
-        });
+      await db.collection("stores").doc(auth.store).collection("products").doc(product.id).update({ isSoldOut: true, updatedAt: updatedProduct.updatedAt, lastUpdatedBy: updatedProduct.lastUpdatedBy });
       syncSnapshotToGoogleSheets(newProductsList);
     }
     showToast(`「${product.name}」已標記為賣完`, "success");
   };
 
   const handleDelete = (id) => {
-    if (auth.role !== "admin")
-      return showToast("權限不足：僅管理者可刪除", "error");
+    if (auth.role !== "admin") return showToast("權限不足：僅管理者可刪除", "error");
     confirmAction("確定要刪除這筆庫存嗎？", async () => {
       let updatedProducts = products.filter((p) => p.id !== id);
       if (useLocalMode) {
         setProducts(updatedProducts);
-        localStorage.setItem(
-          `expiry_products_${auth.store}`,
-          JSON.stringify(updatedProducts)
-        );
+        localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
       } else if (db) {
-        await db
-          .collection("stores")
-          .doc(auth.store)
-          .collection("products")
-          .doc(id)
-          .delete();
+        await db.collection("stores").doc(auth.store).collection("products").doc(id).delete();
       }
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
+      setSelectedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
       syncSnapshotToGoogleSheets(updatedProducts);
       showToast("商品已刪除");
     });
@@ -960,27 +715,14 @@ export default function ExpiryManager() {
   const handleBulkDelete = () => {
     if (auth.role !== "admin") return showToast("權限不足", "error");
     if (selectedIds.size === 0) return;
-    confirmAction(
-      `確定要刪除選取的 ${selectedIds.size} 筆庫存嗎？`,
-      async () => {
+    confirmAction(`確定要刪除選取的 ${selectedIds.size} 筆庫存嗎？`, async () => {
         let updatedProducts = products.filter((p) => !selectedIds.has(p.id));
         if (useLocalMode) {
           setProducts(updatedProducts);
-          localStorage.setItem(
-            `expiry_products_${auth.store}`,
-            JSON.stringify(updatedProducts)
-          );
+          localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
         } else if (db) {
           const batch = db.batch();
-          selectedIds.forEach((id) => {
-            batch.delete(
-              db
-                .collection("stores")
-                .doc(auth.store)
-                .collection("products")
-                .doc(id)
-            );
-          });
+          selectedIds.forEach((id) => { batch.delete(db.collection("stores").doc(auth.store).collection("products").doc(id)); });
           await batch.commit();
         }
         setSelectedIds(new Set());
@@ -994,36 +736,20 @@ export default function ExpiryManager() {
     if (!val) return "";
     if (val instanceof Date) {
       if (isNaN(val.getTime())) return "";
-      return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(
-        2,
-        "0"
-      )}-${String(val.getDate()).padStart(2, "0")}`;
+      return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2,"0")}-${String(val.getDate()).padStart(2, "0")}`;
     }
     if (typeof val === "number") {
       if (val > 10000000) {
         const strVal = String(val);
-        return `${strVal.substring(0, 4)}-${strVal.substring(
-          4,
-          6
-        )}-${strVal.substring(6, 8)}`;
+        return `${strVal.substring(0, 4)}-${strVal.substring(4,6)}-${strVal.substring(6, 8)}`;
       }
       const date = new Date(Math.round((val - 25569) * 86400 * 1000));
       date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
-      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
-        2,
-        "0"
-      )}-${String(date.getDate()).padStart(2, "0")}`;
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2,"0")}-${String(date.getDate()).padStart(2, "0")}`;
     }
-    let str = String(val)
-      .trim()
-      .replace(/[/.]/g, "-")
-      .replace(/[\u4e00-\u9fa5]/g, "");
+    let str = String(val).trim().replace(/[/.]/g, "-").replace(/[\u4e00-\u9fa5]/g, "");
     const match = str.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (match)
-      return `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(
-        2,
-        "0"
-      )}`;
+    if (match) return `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2,"0")}`;
     const match8 = str.match(/^(\d{4})(\d{2})(\d{2})$/);
     if (match8) return `${match8[1]}-${match8[2]}-${match8[3]}`;
     return "";
@@ -1061,22 +787,14 @@ export default function ExpiryManager() {
     setIsImporting(true);
 
     let defaultReceiveDate = getTodayStr();
-    const filenameMatch = file.name.match(
-      /(\d{4}-\d{2}-\d{2})|(?:\D|^)(\d{4})(?:\D|$)/
-    );
+    const filenameMatch = file.name.match(/(\d{4}-\d{2}-\d{2})|(?:\D|^)(\d{4})(?:\D|$)/);
     if (filenameMatch) {
-      if (filenameMatch[1]) {
-        defaultReceiveDate = filenameMatch[1];
-      } else if (filenameMatch[2]) {
+      if (filenameMatch[1]) { defaultReceiveDate = filenameMatch[1]; } 
+      else if (filenameMatch[2]) {
         const month = filenameMatch[2].substring(0, 2);
         const day = filenameMatch[2].substring(2, 4);
         const currentYear = new Date().getFullYear();
-        if (
-          parseInt(month) >= 1 &&
-          parseInt(month) <= 12 &&
-          parseInt(day) >= 1 &&
-          parseInt(day) <= 31
-        ) {
+        if (parseInt(month) >= 1 && parseInt(month) <= 12 && parseInt(day) >= 1 && parseInt(day) <= 31) {
           defaultReceiveDate = `${currentYear}-${month}-${day}`;
           showToast(`已自動從檔名帶入進貨日期：${defaultReceiveDate}`);
         }
@@ -1096,41 +814,25 @@ export default function ExpiryManager() {
         const currentUserRole = auth.role === "admin" ? "管理" : "一般";
 
         for (const row of data) {
-          let rawQuantity =
-            row["數量(最小單位)"] ||
-            row["數量"] ||
-            row["庫存"] ||
-            row["Qty"] ||
-            1;
+          let rawQuantity = row["數量(最小單位)"] || row["數量"] || row["庫存"] || row["Qty"] || 1;
           let isSoldOut = false;
-          if (
-            String(rawQuantity).trim() === "已賣完" ||
-            Number(rawQuantity) <= 0
-          ) {
+          if (String(rawQuantity).trim() === "已賣完" || Number(rawQuantity) <= 0) {
             isSoldOut = true;
             rawQuantity = Number(rawQuantity) || 0;
           } else {
             rawQuantity = Number(rawQuantity);
           }
 
-          const name = String(
-            row["商品名稱"] || row["品名"] || row["名稱"] || "未命名"
-          ).trim();
-          const rawBarcode =
-            row["貨號"] || row["商品條碼"] || row["條碼"] || "";
+          const name = String(row["商品名稱"] || row["品名"] || row["名稱"] || "未命名").trim();
+          const rawBarcode = row["貨號"] || row["商品條碼"] || row["條碼"] || "";
           const barcode = rawBarcode ? String(rawBarcode).trim() : name;
 
           let category = "room_temp";
-          let rDays = 60,
-            hasRem2 = false,
-            rDays2 = 14;
+          let rDays = 60, hasRem2 = false, rDays2 = 14;
 
-          if (String(row["溫層"] || row["分類"] || "").includes("冷凍"))
-            category = "frozen";
+          if (String(row["溫層"] || row["分類"] || "").includes("冷凍")) category = "frozen";
 
-          const localMatch = products.find(
-            (p) => String(p.barcode).toLowerCase() === barcode.toLowerCase()
-          );
+          const localMatch = products.find((p) => String(p.barcode).toLowerCase() === barcode.toLowerCase());
           if (localMatch) {
             category = localMatch.category;
             rDays = localMatch.reminderDays || 60;
@@ -1139,10 +841,7 @@ export default function ExpiryManager() {
           } else if (!useLocalMode && db) {
             const safeId = barcode.replace(/\//g, "_");
             try {
-              const docSnap = await db
-                .collection("master_products")
-                .doc(safeId)
-                .get();
+              const docSnap = await db.collection("master_products").doc(safeId).get();
               if (docSnap.exists) {
                 const master = docSnap.data();
                 category = master.category || category;
@@ -1153,26 +852,18 @@ export default function ExpiryManager() {
             } catch (e) {}
           }
 
-          const expiryRaw =
-            row["有效期限"] || row["到期日"] || row["到期日期"] || row["效期"];
+          const expiryRaw = row["有效期限"] || row["到期日"] || row["到期日期"] || row["效期"];
           const parsedExpiry = formatExcelDate(expiryRaw);
 
-          if (!name || !parsedExpiry) {
-            skippedCount++;
-            continue;
-          }
+          if (!name || !parsedExpiry) { skippedCount++; continue; }
 
           newProducts.push({
             id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
             barcode: barcode,
             name: name,
             category: category,
-            location: String(
-              row["存放地點"] || row["地點"] || row["儲位"] || ""
-            ),
-            receiveDate:
-              formatExcelDate(row["進貨日"] || row["進貨日期"]) ||
-              defaultReceiveDate,
+            location: String(row["存放地點"] || row["地點"] || row["儲位"] || ""),
+            receiveDate: formatExcelDate(row["進貨日"] || row["進貨日期"]) || defaultReceiveDate,
             expiryDate: parsedExpiry,
             quantity: rawQuantity,
             isSoldOut: isSoldOut,
@@ -1191,24 +882,15 @@ export default function ExpiryManager() {
 
         newProducts.forEach((newProd) => {
           const existingIdx = updatedProducts.findIndex(
-            (p) =>
-              String(p.barcode).toLowerCase() === String(newProd.barcode).toLowerCase() &&
-              p.name === newProd.name &&
-              p.expiryDate === newProd.expiryDate &&
-              p.location === newProd.location &&
-              p.receiveDate === newProd.receiveDate // 💡 修正 2：確保同一批次的進貨日也相同才合併
+            (p) => String(p.barcode).toLowerCase() === String(newProd.barcode).toLowerCase() && p.name === newProd.name && p.expiryDate === newProd.expiryDate && p.location === newProd.location && p.receiveDate === newProd.receiveDate
           );
           if (existingIdx >= 0) {
-            const mergedQty =
-              (Number(updatedProducts[existingIdx].quantity) || 0) +
-              (Number(newProd.quantity) || 0);
+            const mergedQty = (Number(updatedProducts[existingIdx].quantity) || 0) + (Number(newProd.quantity) || 0);
             updatedProducts[existingIdx].quantity = mergedQty;
             updatedProducts[existingIdx].isSoldOut = mergedQty <= 0;
             updatedProducts[existingIdx].updatedAt = new Date().toISOString();
             updatedProducts[existingIdx].lastUpdatedBy = currentUserRole;
-
-            mergedExistingProducts[updatedProducts[existingIdx].id] =
-              updatedProducts[existingIdx];
+            mergedExistingProducts[updatedProducts[existingIdx].id] = updatedProducts[existingIdx];
           } else {
             updatedProducts.push(newProd);
             finalNewProducts.push(newProd);
@@ -1217,43 +899,16 @@ export default function ExpiryManager() {
 
         if (useLocalMode) {
           setProducts(updatedProducts);
-          localStorage.setItem(
-            `expiry_products_${auth.store}`,
-            JSON.stringify(updatedProducts)
-          );
+          localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
         } else if (db && auth.store) {
           const batch = db.batch();
-          for (const prod of finalNewProducts)
-            batch.set(
-              db
-                .collection("stores")
-                .doc(auth.store)
-                .collection("products")
-                .doc(prod.id),
-              prod
-            );
-          for (const id in mergedExistingProducts)
-            batch.update(
-              db
-                .collection("stores")
-                .doc(auth.store)
-                .collection("products")
-                .doc(id),
-              {
-                quantity: mergedExistingProducts[id].quantity,
-                isSoldOut: mergedExistingProducts[id].isSoldOut,
-                updatedAt: mergedExistingProducts[id].updatedAt,
-                lastUpdatedBy: mergedExistingProducts[id].lastUpdatedBy,
-              }
-            );
+          for (const prod of finalNewProducts) batch.set(db.collection("stores").doc(auth.store).collection("products").doc(prod.id), prod);
+          for (const id in mergedExistingProducts) batch.update(db.collection("stores").doc(auth.store).collection("products").doc(id), { quantity: mergedExistingProducts[id].quantity, isSoldOut: mergedExistingProducts[id].isSoldOut, updatedAt: mergedExistingProducts[id].updatedAt, lastUpdatedBy: mergedExistingProducts[id].lastUpdatedBy });
           await batch.commit();
         }
 
         syncSnapshotToGoogleSheets(updatedProducts);
-        showToast(
-          `匯入完成！成功：${newProducts.length} 筆，略過：${skippedCount} 筆(無效期/名稱)`,
-          "success"
-        );
+        showToast(`匯入完成！成功：${newProducts.length} 筆，略過：${skippedCount} 筆(無效期/名稱)`, "success");
       } catch (error) {
         showToast("匯入失敗，請確認檔案格式", "error");
       } finally {
@@ -1266,32 +921,25 @@ export default function ExpiryManager() {
 
   let filteredProducts = products.filter((p) => {
     const q = searchQuery.toLowerCase().trim();
-    const matchSearch =
-      p.name.toLowerCase().includes(q) ||
-      String(p.barcode).toLowerCase().includes(q);
+    const matchSearch = p.name.toLowerCase().includes(q) || String(p.barcode).toLowerCase().includes(q);
 
     if (!matchSearch) return false;
     if (filterCategory !== "all" && p.category !== filterCategory) return false;
     if (filterLocation !== "all" && p.location !== filterLocation) return false;
+    
+    // 🌟 處理自動萃取的樓層/前綴篩選
+    if (filterFloor !== "all") {
+        const locUpper = (p.location || "").toUpperCase();
+        if (!locUpper.startsWith(filterFloor)) return false;
+    }
 
     const isActuallySoldOut = p.isSoldOut || p.quantity <= 0;
-
     if (filterStatus === "sold_out") return isActuallySoldOut;
     if (isActuallySoldOut) return false;
 
     if (filterStatus !== "all") {
-      const st = getExpiryStatus(
-        p.expiryDate,
-        p.reminderDays,
-        p.hasSecondReminder,
-        p.reminderDays2
-      );
-      if (
-        filterStatus === "warning" &&
-        st.status !== "danger" &&
-        st.status !== "warning"
-      )
-        return false;
+      const st = getExpiryStatus(p.expiryDate, p.reminderDays, p.hasSecondReminder, p.reminderDays2);
+      if (filterStatus === "warning" && st.status !== "danger" && st.status !== "warning") return false;
       if (filterStatus === "expired" && st.status !== "expired") return false;
     }
     return true;
@@ -1299,39 +947,37 @@ export default function ExpiryManager() {
 
   const groups = {};
   filteredProducts.forEach((p) => {
-    const key = `${String(p.barcode).trim().toLowerCase()}_${String(
-      p.name
-    ).trim()}`;
+    const key = `${String(p.barcode).trim().toLowerCase()}_${String(p.name).trim()}`;
     if (!groups[key]) {
-      groups[key] = {
-        key,
-        name: p.name,
-        barcode: p.barcode,
-        category: p.category,
-        totalQuantity: 0,
-        earliestExpiry: null,
-        batches: [],
-      };
+      groups[key] = { key, name: p.name, barcode: p.barcode, category: p.category, totalQuantity: 0, earliestExpiry: null, earliestReceive: null, firstLocation: "", batches: [] };
     }
-    if (!p.isSoldOut && p.quantity > 0) {
-      groups[key].totalQuantity += Number(p.quantity) || 0;
-    }
+    if (!p.isSoldOut && p.quantity > 0) groups[key].totalQuantity += Number(p.quantity) || 0;
     groups[key].batches.push(p);
   });
 
   let displayList = Object.values(groups).map((g) => {
     g.batches.sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
-    if (g.batches.length > 0)
+    if (g.batches.length > 0) {
       g.earliestExpiry = new Date(g.batches[0].expiryDate).getTime();
-    else g.earliestExpiry = Infinity;
+      g.firstLocation = g.batches[0].location || "未指定";
+      g.earliestReceive = Math.min(...g.batches.map(b => {
+          const t = new Date(b.receiveDate).getTime();
+          return isNaN(t) ? Infinity : t;
+      }));
+    } else {
+      g.earliestExpiry = Infinity;
+      g.earliestReceive = Infinity;
+      g.firstLocation = "";
+    }
     return g;
   });
 
   displayList.sort((a, b) => {
     let result = 0;
-    if (sortBy === "expiry")
-      result = (a.earliestExpiry || 0) - (b.earliestExpiry || 0);
+    if (sortBy === "expiry") result = (a.earliestExpiry || 0) - (b.earliestExpiry || 0);
     else if (sortBy === "quantity") result = a.totalQuantity - b.totalQuantity;
+    else if (sortBy === "receiveDate") result = (a.earliestReceive || 0) - (b.earliestReceive || 0);
+    else if (sortBy === "location") result = a.firstLocation.localeCompare(b.firstLocation, "zh-TW");
     else result = a.name.localeCompare(b.name, "zh-TW");
     return sortOrder === "asc" ? result : -result;
   });
@@ -1340,17 +986,11 @@ export default function ExpiryManager() {
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [totalPages, currentPage]);
-  const paginatedList = displayList.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
-  const currentDisplayIds = paginatedList.flatMap((g) =>
-    g.batches.map((b) => b.id)
-  );
+  const paginatedList = displayList.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const currentDisplayIds = paginatedList.flatMap((g) => g.batches.map((b) => b.id));
 
   const toggleSelectAll = () => {
-    if (selectedIds.size === currentDisplayIds.length)
-      setSelectedIds(new Set());
+    if (selectedIds.size === currentDisplayIds.length) setSelectedIds(new Set());
     else setSelectedIds(new Set(currentDisplayIds));
   };
 
@@ -1359,39 +999,23 @@ export default function ExpiryManager() {
 
   products.forEach((p) => {
     if (p.isSoldOut || p.quantity <= 0) return;
-    const diff = Math.ceil(
-      (new Date(p.expiryDate) - new Date(getTodayStr())) / (1000 * 60 * 60 * 24)
-    );
+    const diff = Math.ceil((new Date(p.expiryDate) - new Date(getTodayStr())) / (1000 * 60 * 60 * 24));
 
     if (diff >= 0) {
       const barcodeKey = String(p.barcode).trim().toLowerCase();
       const current = barcodeEarliest[barcodeKey];
-
       const pExpiryTime = new Date(p.expiryDate).getTime();
       const pReceiveTime = new Date(p.receiveDate || getTodayStr()).getTime();
 
       if (!current) {
-        barcodeEarliest[barcodeKey] = {
-          ids: [p.id], // 💡 修正 3：改為陣列儲存
-          expiryTime: pExpiryTime,
-          receiveTime: pReceiveTime,
-        };
+        barcodeEarliest[barcodeKey] = { ids: [p.id], expiryTime: pExpiryTime, receiveTime: pReceiveTime };
       } else {
         if (pExpiryTime < current.expiryTime) {
-          barcodeEarliest[barcodeKey] = {
-            ids: [p.id],
-            expiryTime: pExpiryTime,
-            receiveTime: pReceiveTime,
-          };
+          barcodeEarliest[barcodeKey] = { ids: [p.id], expiryTime: pExpiryTime, receiveTime: pReceiveTime };
         } else if (pExpiryTime === current.expiryTime) {
           if (pReceiveTime < current.receiveTime) {
-            barcodeEarliest[barcodeKey] = {
-              ids: [p.id],
-              expiryTime: pExpiryTime,
-              receiveTime: pReceiveTime,
-            };
+            barcodeEarliest[barcodeKey] = { ids: [p.id], expiryTime: pExpiryTime, receiveTime: pReceiveTime };
           } else if (pReceiveTime === current.receiveTime) {
-            // 💡 修正 3：當效期與進貨日期完全相同時，兩筆皆判定為第一名
             current.ids.push(p.id);
           }
         }
@@ -1654,7 +1278,10 @@ export default function ExpiryManager() {
           )}
           <button
             onClick={() => {
-              setFormData(defaultForm);
+              setFormData({
+                ...defaultForm,
+                category: "room_temp"
+              });
               setEditingId(null);
               setIsModalOpen(true);
             }}
@@ -1770,14 +1397,16 @@ export default function ExpiryManager() {
         </div>
 
         <div className="flex flex-col gap-4 mb-6">
-          <div className="flex gap-2 bg-gray-200 p-1.5 rounded-xl w-full overflow-x-auto custom-scrollbar">
+          <div className="flex gap-2 bg-gray-200 p-1.5 rounded-xl w-full overflow-x-auto custom-scrollbar items-center">
             <button
               onClick={() => {
                 setFilterCategory("all");
+                setFilterFloor("all");
+                setFilterLocation("all");
                 setCurrentPage(1);
               }}
               className={`flex-shrink-0 px-4 py-2 text-sm font-bold rounded-lg ${
-                filterCategory === "all"
+                filterCategory === "all" && filterFloor === "all"
                   ? "bg-white text-slate-800 shadow-sm"
                   : "text-gray-500"
               }`}
@@ -1789,7 +1418,7 @@ export default function ExpiryManager() {
                 setFilterCategory("room_temp");
                 setCurrentPage(1);
               }}
-              className={`flex-shrink-0 px-4 py-2 text-sm font-bold rounded-lg flex items-center gap-1 ${
+              className={`flex-shrink-0 px-3 py-2 text-sm font-bold rounded-lg flex items-center gap-1 ${
                 filterCategory === "room_temp"
                   ? "bg-white text-orange-600 shadow-sm"
                   : "text-gray-500"
@@ -1802,7 +1431,7 @@ export default function ExpiryManager() {
                 setFilterCategory("frozen");
                 setCurrentPage(1);
               }}
-              className={`flex-shrink-0 px-4 py-2 text-sm font-bold rounded-lg flex items-center gap-1 ${
+              className={`flex-shrink-0 px-3 py-2 text-sm font-bold rounded-lg flex items-center gap-1 ${
                 filterCategory === "frozen"
                   ? "bg-white text-[#0058a3] shadow-sm"
                   : "text-gray-500"
@@ -1810,6 +1439,31 @@ export default function ExpiryManager() {
             >
               <Snowflake className="w-4 h-4" /> 冷凍
             </button>
+
+            {/* 🌟 動態生成的樓層按鈕分隔線 */}
+            {availableFloors.length > 0 && (
+              <div className="w-px h-6 bg-gray-300 mx-1 flex-shrink-0"></div>
+            )}
+
+            {/* 🌟 動態萃取出來的「樓層快篩」按鈕 */}
+            {availableFloors.map(floor => (
+              <button
+                key={floor}
+                onClick={() => {
+                  setFilterFloor(filterFloor === floor ? "all" : floor);
+                  setFilterLocation("all"); // 點擊樓層時重置單一地點過濾
+                  setCurrentPage(1);
+                }}
+                className={`flex-shrink-0 px-3 py-2 text-sm font-bold rounded-lg flex items-center gap-1 ${
+                  filterFloor === floor
+                    ? "bg-[#0058a3] text-white shadow-sm"
+                    : "text-gray-600 hover:bg-gray-300"
+                }`}
+              >
+                <MapPin className="w-3.5 h-3.5" /> {floor}
+              </button>
+            ))}
+
           </div>
           <div className="flex gap-2 flex-col sm:flex-row">
             <div className="relative flex-1">
@@ -1836,9 +1490,10 @@ export default function ExpiryManager() {
                 value={filterLocation}
                 onChange={(e) => {
                   setFilterLocation(e.target.value);
+                  if (e.target.value !== "all") setFilterFloor("all"); // 選擇明確地點時重置樓層篩選
                   setCurrentPage(1);
                 }}
-                className="px-3 py-3 bg-white border-2 border-gray-200 rounded-xl text-sm font-bold text-slate-600 outline-none"
+                className="px-3 py-3 bg-white border-2 border-gray-200 rounded-xl text-sm font-bold text-slate-600 outline-none max-w-[120px] truncate"
               >
                 <option value="all">全地點</option>
                 {locations.map((loc) => (
@@ -1855,6 +1510,8 @@ export default function ExpiryManager() {
                 <option value="name_group">依名稱</option>
                 <option value="expiry">依到期日</option>
                 <option value="quantity">依數量</option>
+                <option value="receiveDate">依進貨日</option>
+                <option value="location">依地點</option>
               </select>
               <button
                 onClick={() =>
@@ -2068,7 +1725,6 @@ export default function ExpiryManager() {
                                 >
                                   賣完
                                 </button>
-                                {/* 🌟 顯示分貨按鈕 (數量>1才顯示) */}
                                 {product.quantity > 1 && (
                                   <button
                                     onClick={() => {
@@ -2169,8 +1825,9 @@ export default function ExpiryManager() {
                 {isSyncing ? "覆蓋同步中..." : "將目前庫存覆蓋至試算表"}
               </button>
             </div>
-            <h3 className="font-bold text-sm text-slate-700 mb-2 border-b pb-1">
-              地點設定
+            
+            <h3 className="font-bold text-sm text-slate-700 mb-2 border-b pb-1 flex items-center gap-1">
+              <MapPin className="w-4 h-4" /> 地點設定
             </h3>
             <div className="flex gap-2 mb-4">
               <input
@@ -2226,13 +1883,13 @@ export default function ExpiryManager() {
                         className="flex-1 px-2 py-1 border border-gray-300 rounded-lg text-sm font-bold outline-none focus:border-[#0058a3]"
                         autoFocus
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleEditLocationSubmit(idx, loc, editingLocationValue);
+                          if (e.key === 'Enter') handleEditLocationSubmit(loc, editingLocationValue);
                           if (e.key === 'Escape') setEditingLocationIndex(null);
                         }}
                       />
                       <div className="flex gap-1 shrink-0">
                         <button
-                          onClick={() => handleEditLocationSubmit(idx, loc, editingLocationValue)}
+                          onClick={() => handleEditLocationSubmit(loc, editingLocationValue)}
                           className="p-1.5 text-emerald-500 hover:bg-emerald-100 rounded-lg flex items-center justify-center"
                         >
                           <CheckCircle2 className="w-4 h-4" />
@@ -2280,7 +1937,7 @@ export default function ExpiryManager() {
                                   .set({ locations: updated }, { merge: true });
                             })
                           }
-                          className="p-1.5 text-red-400 hover:bg-red-100 rounded-lg flex items-center justify-center"
+                          className="p-1.5 text-red-400 flex items-center justify-center shrink-0"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -2491,7 +2148,7 @@ export default function ExpiryManager() {
         </div>
       )}
 
-      {/* 🌟 1. 拆分 (分貨) 的彈出視窗 */}
+      {/* 🌟 拆分 (分貨) 彈出視窗 */}
       {isSplitModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[90] flex flex-col items-center justify-center p-4">
           <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-gray-100">
@@ -2531,7 +2188,7 @@ export default function ExpiryManager() {
                       <input
                         type="number"
                         min="1"
-                        max={source.quantity - 1} // 不能移出全部，否則請直接用編輯改地點
+                        max={source.quantity - 1} 
                         required
                         value={splitData.qty}
                         onChange={(e) => setSplitData({ ...splitData, qty: e.target.value })}
@@ -2582,7 +2239,7 @@ export default function ExpiryManager() {
         </div>
       )}
 
-      {/* 🌟 修改的地方在這裡：新增/編輯商品的彈出視窗結構優化 */}
+      {/* 🌟 新增/編輯商品的彈出視窗 */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] flex items-center justify-center p-4 sm:p-6">
           <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-gray-100 max-h-[90vh]">
@@ -2607,48 +2264,48 @@ export default function ExpiryManager() {
                 className="space-y-4 pb-6 w-full max-w-full"
               >
                 {/* 第一排：商品條碼 */}
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-black mb-1.5 text-slate-700">
-                      商品條碼
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        name="barcode"
-                        required
-                        value={formData.barcode}
-                        onChange={handleInputChange}
-                        disabled={auth.role !== "admin" && editingId}
-                        className="w-full px-3 py-2 border-2 rounded-xl text-sm font-bold focus:border-[#0058a3] outline-none min-w-0"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleStartScanner("form")}
-                        disabled={auth.role !== "admin" && editingId}
-                        className="shrink-0 px-3 py-2 bg-blue-50 text-[#0058a3] rounded-xl border border-blue-200 flex items-center justify-center"
-                      >
-                        <Camera className="w-5 h-5" />
-                      </button>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-black mb-1.5 text-slate-700">
-                      商品名稱
-                    </label>
+                <div>
+                  <label className="block text-xs font-black mb-1.5 text-slate-700">
+                    商品條碼
+                  </label>
+                  <div className="flex gap-2">
                     <input
                       type="text"
-                      name="name"
+                      name="barcode"
                       required
-                      value={formData.name}
+                      value={formData.barcode}
                       onChange={handleInputChange}
                       disabled={auth.role !== "admin" && editingId}
                       className="w-full px-3 py-2 border-2 rounded-xl text-sm font-bold focus:border-[#0058a3] outline-none min-w-0"
                     />
+                    <button
+                      type="button"
+                      onClick={() => handleStartScanner("form")}
+                      disabled={auth.role !== "admin" && editingId}
+                      className="shrink-0 px-3 py-2 bg-blue-50 text-[#0058a3] rounded-xl border border-blue-200 flex items-center justify-center"
+                    >
+                      <Camera className="w-5 h-5" />
+                    </button>
                   </div>
                 </div>
 
-                {/* 第二排：溫層與存放地點 (對齊) */}
+                {/* 第二排：商品名稱 */}
+                <div>
+                  <label className="block text-xs font-black mb-1.5 text-slate-700">
+                    商品名稱
+                  </label>
+                  <input
+                    type="text"
+                    name="name"
+                    required
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    disabled={auth.role !== "admin" && editingId}
+                    className="w-full px-3 py-2 border-2 rounded-xl text-sm font-bold focus:border-[#0058a3] outline-none min-w-0"
+                  />
+                </div>
+
+                {/* 第三排：溫層與存放地點 */}
                 <div className="grid grid-cols-2 gap-4">
                   <div className="min-w-0">
                     <label className="block text-xs font-black mb-1.5 text-slate-700 truncate">
@@ -2703,7 +2360,7 @@ export default function ExpiryManager() {
                   </div>
                 </div>
 
-                {/* 第三排：進貨日期與有效期限 (對齊上方格子寬度) */}
+                {/* 第四排：日期 */}
                 <div className="grid grid-cols-2 gap-4">
                   <div className="min-w-0">
                     <label className="block text-xs font-black mb-1.5 text-slate-700 truncate">
@@ -2735,7 +2392,7 @@ export default function ExpiryManager() {
                   </div>
                 </div>
 
-                {/* 第四排：數量與提醒設定 */}
+                {/* 第五排：數量與提醒設定 */}
                 <div className="grid grid-cols-3 gap-3">
                   <div className="min-w-0">
                     <label className="block text-xs font-black mb-1.5 text-slate-700 truncate">
