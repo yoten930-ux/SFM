@@ -28,7 +28,254 @@ import {
   LogOut,
   Minus,
   RefreshCw,
+  Globe,
 } from "lucide-react";
+
+// --- 🌐 多國語言字典 (Translations) ---
+const TRANSLATIONS = {
+  zh: {
+    appTitle: "向即期品說再見",
+    manager: "管理",
+    staff: "一般",
+    store: "店",
+    change: "更換",
+    passwordPlaceholder: "輸入密碼...",
+    login: "登 入",
+    copyright: "向即期品說再見. All rights reserved.",
+    designedBy: "Designed by NHS Peter Chen (Yow-Tyng Chen)",
+    loginSuccessAdmin: "登入成功：{store} (管理者)",
+    loginSuccessStaff: "登入成功：{store} (一般帳號)",
+    loginError: "密碼錯誤，請重試",
+    allProducts: "全部商品",
+    warning: "近期警戒",
+    expired: "已過期",
+    soldOutList: "已售完清單",
+    all: "全部",
+    roomTemp: "常溫",
+    frozen: "冷凍",
+    searchPlaceholder: "搜尋名稱或條碼...",
+    allLocations: "全地點",
+    sortByName: "依名稱",
+    sortByExpiry: "依到期日",
+    sortByQuantity: "依數量",
+    sortByReceive: "依進貨日",
+    sortByLocation: "依地點",
+    selectAll: "全選本頁",
+    selectedCount: "已選",
+    totalCount: "共",
+    items: "組",
+    bulkDelete: "大量刪除",
+    totalQty: "總數量",
+    firstToExpire: "全店最先到期",
+    locationUnassigned: "未指定",
+    pendingCheck: "待確認",
+    qty: "數量",
+    receiveShort: "進",
+    expiryShort: "期",
+    updateSuffix: "異動",
+    system: "系統",
+    statusExpired: "已過期",
+    statusDanger: "高度警戒",
+    statusWarning: "中度警戒",
+    statusSafe: "安全無虞",
+    overDays: "超{days}天",
+    leftDays: "剩{days}天",
+    soldOut: "已售完",
+    markSoldOut: "賣完",
+    split: "分貨",
+    noProducts: "目前條件下沒有商品唷！",
+    pagePrefix: "第",
+    pageMiddle: "頁，共",
+    pageSuffix: "頁",
+    addProduct: "新增商品",
+    settingsTitle: "店鋪管理設定",
+    syncToSheet: "將目前庫存覆蓋至試算表",
+    syncing: "覆蓋同步中...",
+    locationSettings: "地點設定",
+    newLocationPlaceholder: "輸入新地點名稱...",
+    add: "新增",
+    securitySettings: "安全設定",
+    changePasswords: "修改各級密碼",
+    newAdminPwd: "新管理員密碼...",
+    newStaffPwd: "新一般員工密碼...",
+    confirmUpdate: "確認更新",
+    cancel: "取消",
+    editProduct: "編輯商品",
+    barcode: "商品條碼",
+    productName: "商品名稱",
+    tempCategory: "溫層選擇",
+    location: "存放地點",
+    pleaseSelect: "請選擇...",
+    receiveDate: "進貨日期",
+    expiryDate: "有效期限",
+    reminderDays: "提醒(天)",
+    secondReminder: "第二提醒",
+    notEnabled: "未啟用",
+    saveData: "儲存資料",
+    splitStock: "拆分庫存 (分貨)",
+    originalLocation: "原地點",
+    originalQty: "原數量",
+    moveOutQty: "要移出多少數量？",
+    moveToLocation: "移到哪個新地點？",
+    selectNewLocation: "請選擇新地點...",
+    confirmSplit: "確認分貨",
+    calendarTitle: "效期日曆",
+    weekdays: ["日", "一", "二", "三", "四", "五", "六"], 
+    expiringProducts: "到期商品",
+    noExpiringProducts: "此日無商品到期",
+    toastLibError: "載入外部套件失敗，請檢查網路連線",
+    toastNoPermission: "權限不足：僅管理者可操作",
+    toastDeleted: "商品已刪除",
+    toastBulkDeleted: "成功刪除 {count} 筆商品",
+    toastExportSuccess: "匯出成功",
+    toastImportSuccess: "匯入完成！成功：{success} 筆，略過：{skipped} 筆",
+    toastImportFail: "匯入失敗，請確認檔案格式",
+    toastSplitSuccess: "分貨成功！已分配至新地點",
+    toastSplitQtyError: "拆分數量必須大於 0 且小於原本總數",
+    toastSplitLocError: "請選擇新地點",
+    toastSplitSameLocError: "新地點不能與原地點相同",
+    toastAddSuccess: "新增成功",
+    toastEditSuccess: "修改成功",
+    toastPwdUpdated: "密碼已更新",
+    toastLocAdded: "新增成功",
+    toastLocUpdated: "地點已更新",
+    toastLocUpdateError: "更新地點失敗",
+    toastLocExists: "該地點名稱已存在",
+    toastLocEmpty: "地點名稱不能為空",
+    systemPrompt: "系統提示",
+    confirm: "確認",
+    deleteConfirm: "確定要刪除這筆庫存嗎？",
+    bulkDeleteConfirm: "確定要刪除選取的 {count} 筆庫存嗎？",
+    deleteLocConfirm: "刪除地點 {loc}?",
+    cameraError: "相機啟動錯誤",
+    alignBarcode: "請對準條碼",
+    loading: "載入中...",
+    toastSyncSuccess: "整店庫存已完美覆蓋同步至試算表！",
+    toastMarkSoldOut: "「{name}」已標記為賣完",
+    originalLocSuffix: "(原地點)"
+  },
+  en: {
+    appTitle: "Expiry Manager",
+    manager: "Admin",
+    staff: "Staff",
+    store: "Store",
+    change: "Change",
+    passwordPlaceholder: "Enter password...",
+    login: "Log In",
+    copyright: "Expiry Manager. All rights reserved.",
+    designedBy: "Designed by NHS Peter Chen (Yow-Tyng Chen)",
+    loginSuccessAdmin: "Login Success: {store} (Admin)",
+    loginSuccessStaff: "Login Success: {store} (Staff)",
+    loginError: "Incorrect password, please try again",
+    allProducts: "All Items",
+    warning: "Warning",
+    expired: "Expired",
+    soldOutList: "Sold Out",
+    all: "All",
+    roomTemp: "Room Temp",
+    frozen: "Frozen",
+    searchPlaceholder: "Search name or barcode...",
+    allLocations: "All Locations",
+    sortByName: "By Name",
+    sortByExpiry: "By Expiry",
+    sortByQuantity: "By Quantity",
+    sortByReceive: "By Received",
+    sortByLocation: "By Location",
+    selectAll: "Select All",
+    selectedCount: "Selected",
+    totalCount: "Total",
+    items: "items",
+    bulkDelete: "Bulk Delete",
+    totalQty: "Total Qty",
+    firstToExpire: "First to Expire",
+    locationUnassigned: "Unassigned",
+    pendingCheck: "Check Req.",
+    qty: "Qty",
+    receiveShort: "In",
+    expiryShort: "Exp",
+    updateSuffix: "",
+    system: "System",
+    statusExpired: "Expired",
+    statusDanger: "High Risk",
+    statusWarning: "Warning",
+    statusSafe: "Safe",
+    overDays: "{days}d over",
+    leftDays: "{days}d left",
+    soldOut: "Sold Out",
+    markSoldOut: "Sold Out",
+    split: "Split",
+    noProducts: "No products found with current filters!",
+    pagePrefix: "Page",
+    pageMiddle: "of",
+    pageSuffix: "",
+    addProduct: "Add Product",
+    settingsTitle: "Store Settings",
+    syncToSheet: "Sync stock to Google Sheets",
+    syncing: "Syncing...",
+    locationSettings: "Location Settings",
+    newLocationPlaceholder: "New location name...",
+    add: "Add",
+    securitySettings: "Security Settings",
+    changePasswords: "Change Passwords",
+    newAdminPwd: "New Admin Pwd...",
+    newStaffPwd: "New Staff Pwd...",
+    confirmUpdate: "Confirm",
+    cancel: "Cancel",
+    editProduct: "Edit Product",
+    barcode: "Barcode",
+    productName: "Product Name",
+    tempCategory: "Temperature",
+    location: "Location",
+    pleaseSelect: "Select...",
+    receiveDate: "Receive Date",
+    expiryDate: "Expiry Date",
+    reminderDays: "Reminder (Days)",
+    secondReminder: "2nd Reminder",
+    notEnabled: "Disabled",
+    saveData: "Save",
+    splitStock: "Split Stock",
+    originalLocation: "Original Loc",
+    originalQty: "Original Qty",
+    moveOutQty: "Quantity to move?",
+    moveToLocation: "Move to which new location?",
+    selectNewLocation: "Select new location...",
+    confirmSplit: "Confirm Split",
+    calendarTitle: "Expiry Calendar",
+    weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    expiringProducts: "Expiring Products",
+    noExpiringProducts: "No expiring products on this day",
+    toastLibError: "Failed to load libraries, check network",
+    toastNoPermission: "Permission denied: Admin only",
+    toastDeleted: "Product deleted",
+    toastBulkDeleted: "Deleted {count} products successfully",
+    toastExportSuccess: "Export successful",
+    toastImportSuccess: "Import done! Success: {success}, Skipped: {skipped}",
+    toastImportFail: "Import failed, check file format",
+    toastSplitSuccess: "Split successful! Assigned to new location",
+    toastSplitQtyError: "Split quantity must be > 0 and < original quantity",
+    toastSplitLocError: "Please select a new location",
+    toastSplitSameLocError: "New location cannot be the same as original",
+    toastAddSuccess: "Added successfully",
+    toastEditSuccess: "Updated successfully",
+    toastPwdUpdated: "Password updated",
+    toastLocAdded: "Added successfully",
+    toastLocUpdated: "Location updated",
+    toastLocUpdateError: "Failed to update location",
+    toastLocExists: "Location name already exists",
+    toastLocEmpty: "Location name cannot be empty",
+    systemPrompt: "System Prompt",
+    confirm: "Confirm",
+    deleteConfirm: "Are you sure you want to delete this product?",
+    bulkDeleteConfirm: "Are you sure you want to delete {count} selected products?",
+    deleteLocConfirm: "Delete location {loc}?",
+    cameraError: "Camera error",
+    alignBarcode: "Align barcode",
+    loading: "Loading...",
+    toastSyncSuccess: "Inventory synced to Google Sheets successfully!",
+    toastMarkSoldOut: "Marked '{name}' as sold out",
+    originalLocSuffix: "(Original)"
+  }
+};
 
 const loadScript = (src) => {
   return new Promise((resolve, reject) => {
@@ -74,6 +321,30 @@ const STORE_COLORS = [
 ];
 
 export default function ExpiryManager() {
+  const [lang, setLang] = useState(localStorage.getItem("expiry_lang") || "zh");
+  
+  // 🌟 終極加固版 t() 翻譯函數
+  const t = (key, params = {}) => {
+    // 確保即使 lang 抓不到，也有預設中文可以對照防當機
+    const dict = TRANSLATIONS[lang] || TRANSLATIONS['zh'];
+    let val = dict[key];
+    
+    if (val === undefined) return key; 
+    if (Array.isArray(val)) return val; 
+    
+    let text = String(val);
+    Object.keys(params).forEach(p => {
+        text = text.replace(`{${p}}`, params[p]);
+    });
+    return text;
+  };
+
+  const toggleLang = () => {
+    const newLang = lang === "zh" ? "en" : "zh";
+    setLang(newLang);
+    localStorage.setItem("expiry_lang", newLang);
+  };
+
   const [db, setDb] = useState(null);
   const [useLocalMode, setUseLocalMode] = useState(true);
   const [products, setProducts] = useState([]);
@@ -167,7 +438,7 @@ export default function ExpiryManager() {
         await loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js");
         setLibrariesLoaded(true);
       } catch (e) {
-        showToast("載入外部套件失敗，請檢查網路連線", "error");
+        showToast(t('toastLibError'), "error");
       }
     };
     loadLibs();
@@ -301,13 +572,13 @@ export default function ExpiryManager() {
     if (inputPwd === customAdminPwd) {
       setAuth((prev) => ({ ...prev, role: "admin" }));
       setIsLoginModalOpen(false);
-      showToast(`登入成功：${auth.store} (管理者)`, "success");
+      showToast(t('loginSuccessAdmin', { store: auth.store }), "success");
     } else if (inputPwd === customStaffPwd) {
       setAuth((prev) => ({ ...prev, role: "staff" }));
       setIsLoginModalOpen(false);
-      showToast(`登入成功：${auth.store} (一般帳號)`, "success");
+      showToast(t('loginSuccessStaff', { store: auth.store }), "success");
     } else {
-      showToast("密碼錯誤，請重試", "error");
+      showToast(t('loginError'), "error");
     }
   };
 
@@ -331,12 +602,12 @@ export default function ExpiryManager() {
       : Math.ceil(reminderDays / 2);
 
     if (diffDays < 0)
-      return { status: "expired", label: "已過期", color: "text-red-600", bg: "bg-red-50", bgBar: "bg-red-400", border: "border-red-200", days: Math.abs(diffDays) };
+      return { status: "expired", label: t('statusExpired'), color: "text-red-600", bg: "bg-red-50", bgBar: "bg-red-400", border: "border-red-200", days: Math.abs(diffDays) };
     if (diffDays <= dangerThreshold)
-      return { status: "danger", label: "高度警戒", color: "text-red-600", bg: "bg-red-50", bgBar: "bg-red-400", border: "border-red-200", days: diffDays };
+      return { status: "danger", label: t('statusDanger'), color: "text-red-600", bg: "bg-red-50", bgBar: "bg-red-400", border: "border-red-200", days: diffDays };
     if (diffDays <= reminderDays)
-      return { status: "warning", label: "中度警戒", color: "text-orange-600", bg: "bg-orange-50", bgBar: "bg-orange-400", border: "border-orange-200", days: diffDays };
-    return { status: "safe", label: "安全無虞", color: "text-green-600", bg: "bg-green-50", bgBar: "bg-green-400", border: "border-green-200", days: diffDays };
+      return { status: "warning", label: t('statusWarning'), color: "text-orange-600", bg: "bg-orange-50", bgBar: "bg-orange-400", border: "border-orange-200", days: diffDays };
+    return { status: "safe", label: t('statusSafe'), color: "text-green-600", bg: "bg-green-50", bgBar: "bg-green-400", border: "border-green-200", days: diffDays };
   };
 
   const syncSnapshotToGoogleSheets = async (productsToSync) => {
@@ -374,14 +645,14 @@ export default function ExpiryManager() {
   const handleBulkSyncToSheet = async () => {
     if (auth.role !== "admin") return;
     setIsSyncing(true);
-    showToast("開始同步，請稍候...", "info");
+    showToast(t('syncing'), "info");
     await syncSnapshotToGoogleSheets(products);
-    showToast("整店庫存已完美覆蓋同步至試算表！", "success");
+    showToast(t('toastSyncSuccess'), "success");
     setIsSyncing(false);
   };
 
   const handleStartScanner = (target) => {
-    if (!window.Html5Qrcode) return showToast("掃描套件載入中，請稍後", "warning");
+    if (!window.Html5Qrcode) return showToast(t('loading'), "warning");
 
     setScannerTarget(target);
     setIsScannerOpen(true);
@@ -420,12 +691,12 @@ export default function ExpiryManager() {
           )
           .catch((err) => {
             console.error("相機啟動失敗：", err);
-            showToast(`相機啟動錯誤: ${err?.message || err}`, "error");
+            showToast(`${t('cameraError')}: ${err?.message || err}`, "error");
             handleStopScanner();
           });
       } catch (err) {
         console.error("Scanner error:", err);
-        showToast(`相機模組錯誤: ${err?.message || err}`, "error");
+        showToast(`${t('cameraError')}: ${err?.message || err}`, "error");
         handleStopScanner();
       }
     }, 300);
@@ -473,9 +744,9 @@ export default function ExpiryManager() {
 
   const handleEditLocationSubmit = async (locToEdit, newLocStr) => {
     const newLoc = newLocStr.trim();
-    if (!newLoc) return showToast("地點名稱不能為空", "error");
+    if (!newLoc) return showToast(t('toastLocEmpty'), "error");
     if (newLoc === locToEdit) return setEditingLocationIndex(null);
-    if (locations.includes(newLoc)) return showToast("該地點名稱已存在", "error");
+    if (locations.includes(newLoc)) return showToast(t('toastLocExists'), "error");
 
     const updatedLocations = locations.map(l => l === locToEdit ? newLoc : l);
 
@@ -512,9 +783,9 @@ export default function ExpiryManager() {
         }
       }
       setEditingLocationIndex(null);
-      showToast("地點已更新", "success");
+      showToast(t('toastLocUpdated'), "success");
     } catch (err) {
-      showToast("更新地點失敗", "error");
+      showToast(t('toastLocUpdateError'), "error");
     }
   };
 
@@ -593,7 +864,7 @@ export default function ExpiryManager() {
       await batch.commit();
       syncSnapshotToGoogleSheets(updatedProducts);
     }
-    showToast(editingId ? "修改成功" : "新增成功", "success");
+    showToast(editingId ? t('toastEditSuccess') : t('toastAddSuccess'), "success");
     closeModal();
   };
 
@@ -603,9 +874,9 @@ export default function ExpiryManager() {
     if (!source) return;
 
     const moveQty = Number(splitData.qty);
-    if (isNaN(moveQty) || moveQty <= 0 || moveQty >= source.quantity) return showToast("拆分數量必須大於 0 且小於原本總數", "error");
-    if (!splitData.location) return showToast("請選擇新地點", "error");
-    if (splitData.location === source.location) return showToast("新地點不能與原地點相同", "error");
+    if (isNaN(moveQty) || moveQty <= 0 || moveQty >= source.quantity) return showToast(t('toastSplitQtyError'), "error");
+    if (!splitData.location) return showToast(t('toastSplitLocError'), "error");
+    if (splitData.location === source.location) return showToast(t('toastSplitSameLocError'), "error");
 
     const currentUserRole = auth.role === "admin" ? "管理" : "一般";
     const nowStr = new Date().toISOString();
@@ -655,7 +926,7 @@ export default function ExpiryManager() {
       setProducts(updatedProducts);
       syncSnapshotToGoogleSheets(updatedProducts);
     }
-    showToast("分貨成功！已分配至新地點", "success");
+    showToast(t('toastSplitSuccess'), "success");
     setIsSplitModalOpen(false);
   };
 
@@ -690,12 +961,12 @@ export default function ExpiryManager() {
       await db.collection("stores").doc(auth.store).collection("products").doc(product.id).update({ isSoldOut: true, updatedAt: updatedProduct.updatedAt, lastUpdatedBy: updatedProduct.lastUpdatedBy });
       syncSnapshotToGoogleSheets(newProductsList);
     }
-    showToast(`「${product.name}」已標記為賣完`, "success");
+    showToast(t('toastMarkSoldOut', {name: product.name}), "success");
   };
 
   const handleDelete = (id) => {
-    if (auth.role !== "admin") return showToast("權限不足：僅管理者可刪除", "error");
-    confirmAction("確定要刪除這筆庫存嗎？", async () => {
+    if (auth.role !== "admin") return showToast(t('toastNoPermission'), "error");
+    confirmAction(t('deleteConfirm'), async () => {
       let updatedProducts = products.filter((p) => p.id !== id);
       if (useLocalMode) {
         setProducts(updatedProducts);
@@ -705,14 +976,14 @@ export default function ExpiryManager() {
       }
       setSelectedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
       syncSnapshotToGoogleSheets(updatedProducts);
-      showToast("商品已刪除");
+      showToast(t('toastDeleted'));
     });
   };
 
   const handleBulkDelete = () => {
-    if (auth.role !== "admin") return showToast("權限不足", "error");
+    if (auth.role !== "admin") return showToast(t('toastNoPermission'), "error");
     if (selectedIds.size === 0) return;
-    confirmAction(`確定要刪除選取的 ${selectedIds.size} 筆庫存嗎？`, async () => {
+    confirmAction(t('bulkDeleteConfirm', {count: selectedIds.size}), async () => {
         let updatedProducts = products.filter((p) => !selectedIds.has(p.id));
         if (useLocalMode) {
           setProducts(updatedProducts);
@@ -724,7 +995,7 @@ export default function ExpiryManager() {
         }
         setSelectedIds(new Set());
         syncSnapshotToGoogleSheets(updatedProducts);
-        showToast(`成功刪除 ${selectedIds.size} 筆商品`);
+        showToast(t('toastBulkDeleted', {count: selectedIds.size}));
       }
     );
   };
@@ -753,32 +1024,32 @@ export default function ExpiryManager() {
   };
 
   const handleExcelExport = () => {
-    if (!window.XLSX) return showToast("Excel 套件載入中", "warning");
-    if (auth.role !== "admin") return showToast("僅管理者可匯出資料", "error");
-    if (products.length === 0) return showToast("目前沒有資料", "warning");
+    if (!window.XLSX) return showToast(t('loading'), "warning");
+    if (auth.role !== "admin") return showToast(t('toastNoPermission'), "error");
+    if (products.length === 0) return showToast(t('noProducts'), "warning");
 
     const exportData = products.map((p) => ({
-      貨號: p.barcode,
-      商品名稱: p.name,
-      溫層: p.category === "frozen" ? "冷凍" : "常溫",
-      存放地點: p.location || "",
-      數量: p.quantity,
-      狀態: p.isSoldOut || p.quantity <= 0 ? "已售完" : "架上",
-      進貨日期: p.receiveDate,
-      有效期限: p.expiryDate,
-      提醒天數: p.reminderDays,
+      "貨號": p.barcode,
+      "商品名稱": p.name,
+      "溫層": p.category === "frozen" ? "冷凍" : "常溫",
+      "存放地點": p.location || "",
+      "數量": p.quantity,
+      "狀態": p.isSoldOut || p.quantity <= 0 ? "已售完" : "架上",
+      "進貨日期": p.receiveDate,
+      "有效期限": p.expiryDate,
+      "提醒天數": p.reminderDays,
     }));
 
     const ws = window.XLSX.utils.json_to_sheet(exportData);
     const wb = window.XLSX.utils.book_new();
     window.XLSX.utils.book_append_sheet(wb, ws, "庫存報表");
     window.XLSX.writeFile(wb, `${auth.store}_庫存報表_${getTodayStr()}.xlsx`);
-    showToast("匯出成功", "success");
+    showToast(t('toastExportSuccess'), "success");
   };
 
   const handleExcelImport = async (e) => {
-    if (!window.XLSX) return showToast("Excel 套件載入中", "warning");
-    if (auth.role !== "admin") return showToast("僅管理者可匯入資料", "error");
+    if (!window.XLSX) return showToast(t('loading'), "warning");
+    if (auth.role !== "admin") return showToast(t('toastNoPermission'), "error");
     const file = e.target.files[0];
     if (!file) return;
     setIsImporting(true);
@@ -793,7 +1064,6 @@ export default function ExpiryManager() {
         const currentYear = new Date().getFullYear();
         if (parseInt(month) >= 1 && parseInt(month) <= 12 && parseInt(day) >= 1 && parseInt(day) <= 31) {
           defaultReceiveDate = `${currentYear}-${month}-${day}`;
-          showToast(`已自動從檔名帶入進貨日期：${defaultReceiveDate}`);
         }
       }
     }
@@ -905,9 +1175,9 @@ export default function ExpiryManager() {
         }
 
         syncSnapshotToGoogleSheets(updatedProducts);
-        showToast(`匯入完成！成功：${newProducts.length} 筆，略過：${skippedCount} 筆(無效期/名稱)`, "success");
+        showToast(t('toastImportSuccess', {success: newProducts.length, skipped: skippedCount}), "success");
       } catch (error) {
-        showToast("匯入失敗，請確認檔案格式", "error");
+        showToast(t('toastImportFail'), "error");
       } finally {
         setIsImporting(false);
         e.target.value = null;
@@ -924,7 +1194,6 @@ export default function ExpiryManager() {
     if (filterCategory !== "all" && p.category !== filterCategory) return false;
     if (filterLocation !== "all" && p.location !== filterLocation) return false;
     
-    // 🌟 處理自動萃取的樓層/前綴篩選
     if (filterFloor !== "all") {
         const locUpper = (p.location || "").toUpperCase();
         if (!locUpper.startsWith(filterFloor)) return false;
@@ -958,8 +1227,8 @@ export default function ExpiryManager() {
       g.earliestExpiry = new Date(g.batches[0].expiryDate).getTime();
       g.firstLocation = g.batches[0].location || "未指定";
       g.earliestReceive = Math.min(...g.batches.map(b => {
-          const t = new Date(b.receiveDate).getTime();
-          return isNaN(t) ? Infinity : t;
+          const tDate = new Date(b.receiveDate).getTime();
+          return isNaN(tDate) ? Infinity : tDate;
       }));
     } else {
       g.earliestExpiry = Infinity;
@@ -1085,10 +1354,17 @@ export default function ExpiryManager() {
   if (isLoginModalOpen) {
     return (
       <div className="min-h-screen bg-[#0058a3] flex flex-col items-center justify-center p-4 relative">
-        <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden border-b-8 border-[#FBD914] z-10 mb-8">
+        <button 
+          onClick={toggleLang}
+          className="absolute top-4 right-4 flex items-center gap-2 text-[#0058a3] bg-[#FBD914] px-4 py-2 rounded-full font-bold shadow-lg hover:scale-105 transition"
+        >
+          <Globe className="w-4 h-4" /> {lang === 'zh' ? 'English' : '中文'}
+        </button>
+
+        <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden border-b-8 border-[#FBD914] z-10 mb-8 mt-12">
           <div className="p-8 text-center bg-white">
-            <h1 className="text-2xl font-black text-[#0058a3] tracking-wider mb-6 flex items-center justify-center gap-2">
-              <Package className="w-8 h-8 text-[#FBD914]" /> 向即期品說再見
+            <h1 className="text-xl font-black text-[#0058a3] tracking-wider mb-6 flex items-center justify-center gap-2">
+              <Package className="w-8 h-8 text-[#FBD914]" /> {t('appTitle')}
             </h1>
             {!auth.store ? (
               <div className="grid grid-cols-2 gap-3">
@@ -1115,15 +1391,15 @@ export default function ExpiryManager() {
                     onClick={handleLogout}
                     className="text-gray-400 text-sm"
                   >
-                    <ChevronLeft className="w-4 h-4 inline" /> 更換
+                    <ChevronLeft className="w-4 h-4 inline" /> {t('change')}
                   </button>
                   <span className="font-bold text-[#0058a3] bg-blue-50 px-3 py-1 rounded">
-                    {auth.store}店
+                    {auth.store} {t('store')}
                   </span>
                 </div>
                 <input
                   type="password"
-                  placeholder="輸入密碼..."
+                  placeholder={t('passwordPlaceholder')}
                   required
                   value={auth.password}
                   onChange={(e) =>
@@ -1136,7 +1412,7 @@ export default function ExpiryManager() {
                   type="submit"
                   className="w-full py-4 bg-[#0058a3] text-[#FBD914] font-black rounded-xl text-lg hover:bg-[#004a89] transition shadow-md"
                 >
-                  登 入
+                  {t('login')}
                 </button>
               </form>
             )}
@@ -1145,16 +1421,18 @@ export default function ExpiryManager() {
 
         <div className="absolute bottom-4 sm:bottom-6 w-full text-center flex flex-col gap-1 text-white/70 text-xs font-bold tracking-widest z-10">
           <span>
-            &copy; {new Date().getFullYear()} 向即期品說再見. All rights
-            reserved.
+            &copy; {new Date().getFullYear()} {t('copyright')}
           </span>
           <span className="text-[10px] text-white/50">
-            Designed by NHS Peter Chen (Yow-Tyng Chen)
+            {t('designedBy')}
           </span>
         </div>
       </div>
     );
   }
+
+  // 安全抓取 weekdays 陣列，如果抓不到就給預設中文防崩潰
+  const weekdaysArr = Array.isArray(t('weekdays')) ? t('weekdays') : ["日", "一", "二", "三", "四", "五", "六"];
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans pb-24 relative overflow-x-hidden">
@@ -1174,7 +1452,7 @@ export default function ExpiryManager() {
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl border-t-8 border-[#0058a3]">
             <h3 className="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
-              <Info className="w-6 h-6 text-[#0058a3]" /> 系統提示
+              <Info className="w-6 h-6 text-[#0058a3]" /> {t('systemPrompt')}
             </h3>
             <p className="text-slate-600 mb-6 font-medium">
               {confirmDialog.message}
@@ -1184,7 +1462,7 @@ export default function ExpiryManager() {
                 onClick={() => setConfirmDialog(null)}
                 className="flex-1 py-2.5 rounded-xl border border-gray-300 font-bold text-slate-600"
               >
-                取消
+                {t('cancel')}
               </button>
               <button
                 onClick={() => {
@@ -1193,7 +1471,7 @@ export default function ExpiryManager() {
                 }}
                 className="flex-1 py-2.5 rounded-xl bg-[#0058a3] text-white font-bold"
               >
-                確認
+                {t('confirm')}
               </button>
             </div>
           </div>
@@ -1212,7 +1490,7 @@ export default function ExpiryManager() {
             className="w-full max-w-sm bg-gray-900 overflow-hidden shadow-2xl rounded-2xl border-4 border-[#FBD914]"
           ></div>
           <p className="text-white mt-8 font-bold tracking-widest animate-pulse flex items-center gap-2">
-            <Camera className="w-5 h-5" /> 請對準條碼
+            <Camera className="w-5 h-5" /> {t('alignBarcode')}
           </p>
         </div>
       )}
@@ -1222,15 +1500,19 @@ export default function ExpiryManager() {
           <Package className="w-10 h-10 text-[#FBD914] drop-shadow-md" />
           <div>
             <h1 className="font-black text-xl text-white tracking-wider">
-              向即期品說再見
+              {t('appTitle')}
             </h1>
             <div className="flex items-center gap-2 mt-0.5">
               <span className="text-[10px] bg-white/20 text-white px-2 py-0.5 rounded font-bold">
-                {auth.store}店 ({auth.role === "admin" ? "管理" : "一般"})
+                {auth.store} {t('store')} ({auth.role === "admin" ? t('manager') : t('staff')})
               </span>
+              <button onClick={toggleLang} className="text-white/70 hover:text-white flex items-center gap-1 ml-1 bg-white/10 px-2 py-0.5 rounded">
+                <Globe className="w-3.5 h-3.5" />
+                <span className="text-[10px] font-bold">{lang === 'zh' ? 'EN' : '中'}</span>
+              </button>
               <button
                 onClick={handleLogout}
-                className="text-white/70 hover:text-white"
+                className="text-white/70 hover:text-white ml-1"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
@@ -1284,7 +1566,7 @@ export default function ExpiryManager() {
             }}
             className="px-4 py-2.5 bg-[#FBD914] text-[#0058a3] rounded-xl font-black flex items-center gap-1 shadow-lg border-b-4 border-[#d4b50d] active:border-b-0"
           >
-            <Plus className="w-5 h-5" /> 新增商品
+            <Plus className="w-5 h-5" /> {t('addProduct')}
           </button>
         </div>
       </header>
@@ -1309,7 +1591,7 @@ export default function ExpiryManager() {
             <span className="text-xl font-black">
               {products.filter((p) => !p.isSoldOut && p.quantity > 0).length}
             </span>
-            <span className="text-[10px] font-bold">全部商品</span>
+            <span className="text-[10px] font-bold">{t('allProducts')}</span>
           </div>
           <div
             onClick={() => {
@@ -1343,7 +1625,7 @@ export default function ExpiryManager() {
                 ).length
               }
             </span>
-            <span className="text-[10px] font-bold">近期警戒</span>
+            <span className="text-[10px] font-bold">{t('warning')}</span>
           </div>
           <div
             onClick={() => {
@@ -1371,7 +1653,7 @@ export default function ExpiryManager() {
                 ).length
               }
             </span>
-            <span className="text-[10px] font-bold">已過期</span>
+            <span className="text-[10px] font-bold">{t('expired')}</span>
           </div>
           {auth.role === "admin" && (
             <div
@@ -1388,7 +1670,7 @@ export default function ExpiryManager() {
               <span className="text-xl font-black">
                 {products.filter((p) => p.isSoldOut || p.quantity <= 0).length}
               </span>
-              <span className="text-[10px] font-bold">已售完清單</span>
+              <span className="text-[10px] font-bold">{t('soldOutList')}</span>
             </div>
           )}
         </div>
@@ -1408,7 +1690,7 @@ export default function ExpiryManager() {
                   : "text-gray-500"
               }`}
             >
-              全部
+              {t('all')}
             </button>
             <button
               onClick={() => {
@@ -1421,7 +1703,7 @@ export default function ExpiryManager() {
                   : "text-gray-500"
               }`}
             >
-              <Sun className="w-4 h-4" /> 常溫
+              <Sun className="w-4 h-4" /> {t('roomTemp')}
             </button>
             <button
               onClick={() => {
@@ -1434,7 +1716,7 @@ export default function ExpiryManager() {
                   : "text-gray-500"
               }`}
             >
-              <Snowflake className="w-4 h-4" /> 冷凍
+              <Snowflake className="w-4 h-4" /> {t('frozen')}
             </button>
 
             {availableFloors.length > 0 && (
@@ -1465,7 +1747,7 @@ export default function ExpiryManager() {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
               <input
                 type="text"
-                placeholder="搜尋名稱或條碼..."
+                placeholder={t('searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -1490,7 +1772,7 @@ export default function ExpiryManager() {
                 }}
                 className="px-3 py-3 bg-white border-2 border-gray-200 rounded-xl text-sm font-bold text-slate-600 outline-none max-w-[120px] truncate"
               >
-                <option value="all">全地點</option>
+                <option value="all">{t('allLocations')}</option>
                 {locations.map((loc) => (
                   <option key={loc} value={loc}>
                     {loc}
@@ -1502,11 +1784,11 @@ export default function ExpiryManager() {
                 onChange={(e) => setSortBy(e.target.value)}
                 className="px-3 py-3 bg-white border-2 border-gray-200 rounded-xl text-sm font-bold text-slate-600 outline-none"
               >
-                <option value="name_group">依名稱</option>
-                <option value="expiry">依到期日</option>
-                <option value="quantity">依數量</option>
-                <option value="receiveDate">依進貨日</option>
-                <option value="location">依地點</option>
+                <option value="name_group">{t('sortByName')}</option>
+                <option value="expiry">{t('sortByExpiry')}</option>
+                <option value="quantity">{t('sortByQuantity')}</option>
+                <option value="receiveDate">{t('sortByReceive')}</option>
+                <option value="location">{t('sortByLocation')}</option>
               </select>
               <button
                 onClick={() =>
@@ -1536,18 +1818,14 @@ export default function ExpiryManager() {
                 onChange={toggleSelectAll}
                 className="w-4 h-4 accent-[#0058a3] rounded"
               />
-              全選本頁 (
-              {selectedIds.size > 0
-                ? `已選 ${selectedIds.size}`
-                : `共 ${displayList.length} 組`}
-              )
+              {t('selectAll')} ({selectedIds.size > 0 ? `${t('selectedCount')} ${selectedIds.size}` : `${t('totalCount')} ${displayList.length} ${t('items')}`})
             </label>
             {selectedIds.size > 0 && (
               <button
                 onClick={handleBulkDelete}
                 className="px-4 py-1.5 bg-red-600 text-white text-sm font-bold rounded-lg shadow-sm hover:bg-red-700 flex items-center gap-1"
               >
-                <Trash2 className="w-4 h-4" /> 大量刪除
+                <Trash2 className="w-4 h-4" /> {t('bulkDelete')}
               </button>
             )}
           </div>
@@ -1556,11 +1834,11 @@ export default function ExpiryManager() {
         {loading ? (
           <div className="text-center py-20 text-gray-400 font-bold">
             <Loader2 className="w-10 h-10 animate-spin mx-auto text-[#0058a3]" />{" "}
-            載入中...
+            {t('loading')}
           </div>
         ) : paginatedList.length === 0 ? (
           <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-gray-200 text-gray-400 font-bold tracking-widest">
-            目前條件下沒有商品唷！
+            {t('noProducts')}
           </div>
         ) : (
           <div className="space-y-5">
@@ -1582,7 +1860,7 @@ export default function ExpiryManager() {
                             : "bg-orange-100 text-orange-700"
                         }`}
                       >
-                        {group.category === "frozen" ? "冷凍" : "常溫"}
+                        {group.category === "frozen" ? t('frozen') : t('roomTemp')}
                       </span>
                       <div className="text-xs text-slate-500 font-mono">
                         <Barcode className="w-3.5 h-3.5 inline mr-1" />
@@ -1592,7 +1870,7 @@ export default function ExpiryManager() {
                   </div>
                   <div className="text-right">
                     <span className="text-xs text-gray-500 font-bold">
-                      總數量
+                      {t('totalQty')}
                     </span>
                     <div className="text-2xl font-black text-[#0058a3]">
                       {group.totalQuantity}
@@ -1626,7 +1904,7 @@ export default function ExpiryManager() {
                         {isFIFO && !isActuallySoldOut && (
                           <div className="absolute -top-3 -right-2 z-[10]">
                             <span className="bg-[#0058a3] text-[#FBD914] text-[10px] font-black px-2.5 py-1 rounded-full shadow-md animate-pulse border-2 border-white">
-                              🏷️ 全店最先到期
+                              🏷️ {t('firstToExpire')}
                             </span>
                           </div>
                         )}
@@ -1648,18 +1926,18 @@ export default function ExpiryManager() {
                           <div className="flex flex-col gap-1 w-full">
                             <div className="flex items-center gap-2 text-sm font-bold text-slate-700 flex-wrap">
                               <MapPin className="w-4 h-4 text-[#0058a3]" />{" "}
-                              {product.location || "未指定"}{" "}
+                              {product.location || t('locationUnassigned')}{" "}
                               {(!product.locationUpdatedAt ||
                                 new Date() -
                                   new Date(product.locationUpdatedAt) >
                                   14 * 24 * 60 * 60 * 1000) &&
                                 !isActuallySoldOut && (
                                   <span className="text-[10px] bg-gray-200 text-gray-500 px-1.5 py-0.5 rounded-md font-bold">
-                                    待確認
+                                    {t('pendingCheck')}
                                   </span>
                                 )}
                               <span className="text-gray-300 ml-1">|</span>{" "}
-                              數量:{" "}
+                              {t('qty')}:{" "}
                               <span
                                 className={
                                   isActuallySoldOut
@@ -1671,16 +1949,16 @@ export default function ExpiryManager() {
                               </span>
                             </div>
                             <div className="text-xs text-gray-500 flex flex-wrap gap-2 items-center">
-                              <span>進: {product.receiveDate}</span>
+                              <span>{t('receiveShort')}: {product.receiveDate}</span>
                               <span className="font-bold text-slate-700">
-                                期: {product.expiryDate}
+                                {t('expiryShort')}: {product.expiryDate}
                               </span>
                               {!isActuallySoldOut && (
                                 <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded ml-auto flex items-center gap-1">
                                   <Clock className="w-3 h-3" />
                                   {product.lastUpdatedBy
-                                    ? `${product.lastUpdatedBy}異動`
-                                    : "系統"}
+                                    ? `${product.lastUpdatedBy === "管理" ? t('manager') : (product.lastUpdatedBy === "一般" ? t('staff') : product.lastUpdatedBy)}${t('updateSuffix')}`
+                                    : t('system')}
                                 </span>
                               )}
                             </div>
@@ -1694,14 +1972,14 @@ export default function ExpiryManager() {
                               <span>{status.label}</span>
                               <span>
                                 {status.status === "expired"
-                                  ? `超${status.days}天`
-                                  : `剩${status.days}天`}
+                                  ? t('overDays', {days: status.days})
+                                  : t('leftDays', {days: status.days})}
                               </span>
                             </div>
                           )}
                           {isActuallySoldOut && (
                             <div className="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-500 font-black text-xs flex items-center justify-center shadow-sm">
-                              已售完
+                              {t('soldOut')}
                             </div>
                           )}
                           <div className="flex gap-1.5">
@@ -1718,7 +1996,7 @@ export default function ExpiryManager() {
                                   onClick={() => handleMarkSoldOut(product)}
                                   className="p-2 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-lg text-xs font-bold flex items-center justify-center"
                                 >
-                                  賣完
+                                  {t('markSoldOut')}
                                 </button>
                                 {product.quantity > 1 && (
                                   <button
@@ -1727,9 +2005,9 @@ export default function ExpiryManager() {
                                       setIsSplitModalOpen(true);
                                     }}
                                     className="p-2 text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg text-xs font-bold flex items-center justify-center"
-                                    title="拆分庫存到其他地點"
+                                    title={t('splitStock')}
                                   >
-                                    分貨
+                                    {t('split')}
                                   </button>
                                 )}
                               </>
@@ -1769,7 +2047,7 @@ export default function ExpiryManager() {
               <ChevronLeft className="w-6 h-6" />
             </button>
             <span className="font-bold text-slate-600">
-              第 {currentPage} 頁，共 {totalPages} 頁
+              {t('pagePrefix')} {currentPage} {t('pageMiddle')} {totalPages} {t('pageSuffix')}
             </span>
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
@@ -1784,11 +2062,10 @@ export default function ExpiryManager() {
 
       <footer className="w-full text-center py-6 text-slate-400 text-xs font-bold tracking-widest relative z-10 flex flex-col gap-1">
         <span>
-          &copy; {new Date().getFullYear()} 向即期品說再見. All rights
-          reserved.
+          &copy; {new Date().getFullYear()} {t('copyright')}
         </span>
         <span className="text-[10px] text-slate-300">
-          Designed by NHS Peter Chen (Yow-Tyng Chen)
+          {t('designedBy')}
         </span>
       </footer>
 
@@ -1797,7 +2074,7 @@ export default function ExpiryManager() {
           <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 border-t-8 border-[#0058a3] max-h-[90vh] overflow-y-auto overflow-x-hidden">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-black flex items-center gap-2 text-[#0058a3]">
-                <Settings className="w-6 h-6" /> 店鋪管理設定
+                <Settings className="w-6 h-6" /> {t('settingsTitle')}
               </h2>
               <button
                 onClick={() => setIsSettingsOpen(false)}
@@ -1817,17 +2094,17 @@ export default function ExpiryManager() {
                 ) : (
                   <RefreshCw className="w-4 h-4" />
                 )}
-                {isSyncing ? "覆蓋同步中..." : "將目前庫存覆蓋至試算表"}
+                {isSyncing ? t('syncing') : t('syncToSheet')}
               </button>
             </div>
             <h3 className="font-bold text-sm text-slate-700 mb-2 border-b pb-1">
-              地點設定
+              {t('locationSettings')}
             </h3>
             <div className="flex gap-2 mb-4">
               <input
                 value={newLocationInput}
                 onChange={(e) => setNewLocationInput(e.target.value)}
-                placeholder="輸入新地點名稱..."
+                placeholder={t('newLocationPlaceholder')}
                 className="flex-1 px-3 py-2 border-2 rounded-xl text-sm font-bold outline-none min-w-0"
               />
               <button
@@ -1855,12 +2132,12 @@ export default function ExpiryManager() {
                       .doc("config")
                       .set({ locations: updated }, { merge: true });
                   setNewLocationInput("");
-                  showToast("新增成功");
+                  showToast(t('toastLocAdded'), "success");
                 }}
                 disabled={!newLocationInput.trim()}
                 className="shrink-0 px-4 py-2 bg-[#0058a3] text-[#FBD914] font-bold rounded-xl flex items-center justify-center"
               >
-                新增
+                {t('add')}
               </button>
             </div>
             <div className="max-h-[20vh] overflow-y-auto space-y-2 mb-6">
@@ -1911,7 +2188,7 @@ export default function ExpiryManager() {
                         </button>
                         <button
                           onClick={() =>
-                            confirmAction(`刪除地點 ${loc}?`, () => {
+                            confirmAction(t('deleteLocConfirm', {loc}), () => {
                               const updated = locations.filter((l) => l !== loc);
                               setLocations(updated);
                               if (useLocalMode)
@@ -1942,14 +2219,14 @@ export default function ExpiryManager() {
               ))}
             </div>
             <h3 className="font-bold text-sm text-slate-700 mb-2 border-b pb-1">
-              安全設定
+              {t('securitySettings')}
             </h3>
             {!isEditingPassword ? (
               <button
                 onClick={() => setIsEditingPassword(true)}
                 className="w-full py-2.5 border-2 rounded-xl text-slate-600 font-bold"
               >
-                修改各級密碼
+                {t('changePasswords')}
               </button>
             ) : (
               <div className="space-y-2 animate-in fade-in">
@@ -1957,14 +2234,14 @@ export default function ExpiryManager() {
                   type="text"
                   value={newPasswordInput}
                   onChange={(e) => setNewPasswordInput(e.target.value)}
-                  placeholder="新管理員密碼..."
+                  placeholder={t('newAdminPwd')}
                   className="w-full px-3 py-2 border-2 rounded-xl text-sm font-bold outline-none min-w-0"
                 />
                 <input
                   type="text"
                   value={newStaffPwdInput}
                   onChange={(e) => setNewStaffPwdInput(e.target.value)}
-                  placeholder="新一般員工密碼..."
+                  placeholder={t('newStaffPwd')}
                   className="w-full px-3 py-2 border-2 rounded-xl text-sm font-bold outline-none min-w-0"
                 />
                 <div className="flex gap-2">
@@ -2014,17 +2291,17 @@ export default function ExpiryManager() {
                         [auth.store]: newStaff,
                       }));
                       setIsEditingPassword(false);
-                      showToast("密碼已更新");
+                      showToast(t('toastPwdUpdated'), "success");
                     }}
                     className="flex-1 py-2 bg-orange-500 text-white font-bold rounded-xl text-sm flex items-center justify-center"
                   >
-                    確認更新
+                    {t('confirmUpdate')}
                   </button>
                   <button
                     onClick={() => setIsEditingPassword(false)}
                     className="flex-1 py-2 bg-gray-200 text-gray-600 font-bold rounded-xl text-sm flex items-center justify-center"
                   >
-                    取消
+                    {t('cancel')}
                   </button>
                 </div>
               </div>
@@ -2038,7 +2315,7 @@ export default function ExpiryManager() {
           <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
             <div className="p-4 bg-[#0058a3] text-white flex justify-between items-center shrink-0">
               <h2 className="text-xl font-black flex items-center gap-2">
-                <CalendarDays className="w-6 h-6 text-[#FBD914]" /> 效期日曆
+                <CalendarDays className="w-6 h-6 text-[#FBD914]" /> {t('calendarTitle')}
               </h2>
               <button
                 onClick={() => setIsCalendarOpen(false)}
@@ -2064,8 +2341,9 @@ export default function ExpiryManager() {
                   <ChevronLeft className="w-5 h-5" />
                 </button>
                 <h3 className="font-black text-lg text-[#0058a3]">
-                  {calendarDate.getFullYear()} 年 {calendarDate.getMonth() + 1}{" "}
-                  月
+                  {lang === 'zh' 
+                    ? `${calendarDate.getFullYear()} 年 ${calendarDate.getMonth() + 1} 月`
+                    : calendarDate.toLocaleString('en-US', { month: 'long', year: 'numeric' })}
                 </h3>
                 <button
                   onClick={() =>
@@ -2083,13 +2361,7 @@ export default function ExpiryManager() {
                 </button>
               </div>
               <div className="grid grid-cols-7 gap-1 mb-2 text-center text-xs font-black text-gray-400">
-                <div>日</div>
-                <div>一</div>
-                <div>二</div>
-                <div>三</div>
-                <div>四</div>
-                <div>五</div>
-                <div>六</div>
+                {weekdaysArr.map((day, i) => <div key={i}>{day}</div>)}
               </div>
               <div className="grid grid-cols-7 gap-1 mb-6">
                 {renderCalendar()}
@@ -2100,7 +2372,7 @@ export default function ExpiryManager() {
                     <span className="bg-[#FBD914] text-[#0058a3] px-2 py-1 rounded text-xs">
                       {selectedCalendarDay}
                     </span>{" "}
-                    到期商品
+                    {t('expiringProducts')}
                   </h4>
                   <div className="space-y-2">
                     {products.filter(
@@ -2110,7 +2382,7 @@ export default function ExpiryManager() {
                         p.quantity > 0
                     ).length === 0 ? (
                       <p className="text-gray-400 text-sm font-bold text-center py-4 bg-gray-50 rounded-xl">
-                        此日無商品到期
+                        {t('noExpiringProducts')}
                       </p>
                     ) : (
                       products
@@ -2129,7 +2401,7 @@ export default function ExpiryManager() {
                               {p.name}
                             </span>
                             <span className="text-xs font-black px-2 py-1 bg-blue-50 text-[#0058a3] rounded shrink-0">
-                              數量: {p.quantity}
+                              {t('qty')}: {p.quantity}
                             </span>
                           </div>
                         ))
@@ -2148,7 +2420,7 @@ export default function ExpiryManager() {
           <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-gray-100">
             <div className="flex justify-between items-center p-4 border-b bg-indigo-50 shrink-0">
               <h2 className="font-black text-indigo-800 flex items-center gap-2 text-lg">
-                📦 拆分庫存 (分貨)
+                📦 {t('splitStock')}
               </h2>
               <button
                 onClick={() => setIsSplitModalOpen(false)}
@@ -2171,13 +2443,13 @@ export default function ExpiryManager() {
                     <div className="bg-gray-50 p-3 rounded-xl border mb-2">
                       <div className="text-sm font-bold text-slate-700 truncate">{source.name}</div>
                       <div className="text-xs text-gray-500 mt-1">
-                        原地點：{source.location || "未指定"} | 原數量：{source.quantity}
+                        {t('originalLocation')}：{source.location || t('locationUnassigned')} | {t('originalQty')}：{source.quantity}
                       </div>
                     </div>
 
                     <div>
                       <label className="block text-xs font-black mb-1.5 text-slate-700">
-                        要移出多少數量？
+                        {t('moveOutQty')}
                       </label>
                       <input
                         type="number"
@@ -2192,7 +2464,7 @@ export default function ExpiryManager() {
 
                     <div>
                       <label className="block text-xs font-black mb-1.5 text-slate-700">
-                        移到哪個新地點？
+                        {t('moveToLocation')}
                       </label>
                       <select
                         required
@@ -2200,10 +2472,10 @@ export default function ExpiryManager() {
                         onChange={(e) => setSplitData({ ...splitData, location: e.target.value })}
                         className="w-full px-3 py-2 border-2 rounded-xl text-sm font-bold focus:border-[#0058a3] outline-none"
                       >
-                        <option value="">請選擇新地點...</option>
+                        <option value="">{t('selectNewLocation')}</option>
                         {locations.map((loc) => (
                           <option key={loc} value={loc} disabled={loc === source.location}>
-                            {loc} {loc === source.location ? "(原地點)" : ""}
+                            {loc} {loc === source.location ? t('originalLocSuffix') : ""}
                           </option>
                         ))}
                       </select>
@@ -2219,21 +2491,21 @@ export default function ExpiryManager() {
                 onClick={() => setIsSplitModalOpen(false)}
                 className="px-5 py-2.5 text-slate-600 bg-white border-2 font-black rounded-xl text-sm flex items-center justify-center"
               >
-                取消
+                {t('cancel')}
               </button>
               <button
                 type="submit"
                 form="splitForm"
                 className="flex-1 px-5 py-2.5 bg-[#0058a3] text-[#FBD914] font-black rounded-xl shadow-md flex justify-center items-center gap-2 hover:bg-[#004a89] transition"
               >
-                確認分貨
+                {t('confirmSplit')}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* 🌟 新增/編輯商品的彈出視窗結構優化 */}
+      {/* 🌟 新增/編輯商品的彈出視窗 */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] flex items-center justify-center p-4 sm:p-6">
           <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-gray-100 max-h-[90vh]">
@@ -2241,7 +2513,7 @@ export default function ExpiryManager() {
             <div className="flex justify-between items-center p-4 sm:p-5 border-b bg-gray-50 shrink-0">
               <h2 className="font-black text-[#0058a3] flex items-center gap-2 text-xl">
                 <Package className="w-6 h-6 text-[#FBD914]" />{" "}
-                {editingId ? "編輯商品" : "新增商品"}
+                {editingId ? t('editProduct') : t('addProduct')}
               </h2>
               <button
                 onClick={closeModal}
@@ -2260,7 +2532,7 @@ export default function ExpiryManager() {
                 {/* 第一排：商品條碼 */}
                 <div>
                   <label className="block text-xs font-black mb-1.5 text-slate-700">
-                    商品條碼
+                    {t('barcode')}
                   </label>
                   <div className="flex gap-2">
                     <input
@@ -2286,7 +2558,7 @@ export default function ExpiryManager() {
                 {/* 第二排：商品名稱 */}
                 <div>
                   <label className="block text-xs font-black mb-1.5 text-slate-700">
-                    商品名稱
+                    {t('productName')}
                   </label>
                   <input
                     type="text"
@@ -2303,7 +2575,7 @@ export default function ExpiryManager() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="min-w-0">
                     <label className="block text-xs font-black mb-1.5 text-slate-700 truncate">
-                      溫層選擇
+                      {t('tempCategory')}
                     </label>
                     <div className="flex bg-gray-100 p-1 rounded-xl w-full">
                       <button
@@ -2317,7 +2589,7 @@ export default function ExpiryManager() {
                             : "text-gray-500"
                         }`}
                       >
-                        常溫
+                        {t('roomTemp')}
                       </button>
                       <button
                         type="button"
@@ -2330,13 +2602,13 @@ export default function ExpiryManager() {
                             : "text-gray-500"
                         }`}
                       >
-                        冷凍
+                        {t('frozen')}
                       </button>
                     </div>
                   </div>
                   <div className="min-w-0">
                     <label className="block text-xs font-black mb-1.5 text-slate-700 truncate">
-                      存放地點
+                      {t('location')}
                     </label>
                     <select
                       name="location"
@@ -2344,7 +2616,7 @@ export default function ExpiryManager() {
                       onChange={handleInputChange}
                       className="w-full px-3 py-2 border-2 rounded-xl text-sm font-bold focus:border-[#0058a3] outline-none min-w-0"
                     >
-                      <option value="">請選擇...</option>
+                      <option value="">{t('pleaseSelect')}</option>
                       {locations.map((loc) => (
                         <option key={loc} value={loc}>
                           {loc}
@@ -2358,7 +2630,7 @@ export default function ExpiryManager() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="min-w-0">
                     <label className="block text-xs font-black mb-1.5 text-slate-700 truncate">
-                      進貨日期
+                      {t('receiveDate')}
                     </label>
                     <input
                       type="date"
@@ -2372,7 +2644,7 @@ export default function ExpiryManager() {
                   </div>
                   <div className="min-w-0">
                     <label className="block text-xs font-black mb-1.5 text-slate-700 truncate">
-                      有效期限
+                      {t('expiryDate')}
                     </label>
                     <input
                       type="date"
@@ -2390,7 +2662,7 @@ export default function ExpiryManager() {
                 <div className="grid grid-cols-3 gap-3">
                   <div className="min-w-0">
                     <label className="block text-xs font-black mb-1.5 text-slate-700 truncate">
-                      數量
+                      {t('qty')}
                     </label>
                     <input
                       type="number"
@@ -2404,7 +2676,7 @@ export default function ExpiryManager() {
                   </div>
                   <div className="min-w-0">
                     <label className="block text-xs font-black mb-1.5 text-slate-700 truncate">
-                      提醒(天)
+                      {t('reminderDays')}
                     </label>
                     <input
                       type="number"
@@ -2427,7 +2699,7 @@ export default function ExpiryManager() {
                         disabled={auth.role !== "admin" && editingId}
                         className="w-3 h-3 accent-[#0058a3] shrink-0"
                       />{" "}
-                      第二提醒
+                      {t('secondReminder')}
                     </label>
                     {formData.hasSecondReminder ? (
                       <input
@@ -2442,7 +2714,7 @@ export default function ExpiryManager() {
                       />
                     ) : (
                       <div className="text-[10px] text-gray-400 font-bold text-center truncate">
-                        未啟用
+                        {t('notEnabled')}
                       </div>
                     )}
                   </div>
@@ -2456,14 +2728,14 @@ export default function ExpiryManager() {
                 onClick={closeModal}
                 className="px-6 py-3 text-slate-600 bg-white border-2 font-black rounded-xl text-sm flex items-center justify-center"
               >
-                取消
+                {t('cancel')}
               </button>
               <button
                 type="submit"
                 form="productForm"
                 className="flex-1 px-6 py-3 bg-[#0058a3] text-[#FBD914] font-black rounded-xl shadow-md flex justify-center items-center gap-2"
               >
-                <Save className="w-5 h-5" /> 儲存資料
+                <Save className="w-5 h-5" /> {t('saveData')}
               </button>
             </div>
 
