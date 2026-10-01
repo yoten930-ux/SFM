@@ -309,7 +309,9 @@ const GAS_WEB_APP_URL =
   "https://script.google.com/macros/s/AKfycbzN9e5Oq11mW3ATcw1cam3U4Ih8PDpmIHnIlCk-x0I0kTCU77EmJgyLo1CK9Z2n-ei-4Q/exec";
 const SHARED_SECRET = "IKEA_EXPIRY_SECURE_KEY_2024";
 
-const stores = ["內湖", "新莊", "新店", "小巨蛋", "青埔", "台中", "高雄"];
+// 🌟 加入了「台南」店
+const stores = ["內湖", "新莊", "新店", "小巨蛋", "青埔", "台中", "高雄", "台南"];
+// 🌟 補上第 8 個顏色對應台南店
 const STORE_COLORS = [
   "bg-blue-50 text-blue-800 border-blue-200",
   "bg-emerald-50 text-emerald-800 border-emerald-200",
@@ -318,6 +320,7 @@ const STORE_COLORS = [
   "bg-purple-50 text-purple-800 border-purple-200",
   "bg-cyan-50 text-cyan-800 border-cyan-200",
   "bg-orange-50 text-orange-800 border-orange-200",
+  "bg-indigo-50 text-indigo-800 border-indigo-200", 
 ];
 
 export default function ExpiryManager() {
@@ -1064,6 +1067,7 @@ export default function ExpiryManager() {
         const currentYear = new Date().getFullYear();
         if (parseInt(month) >= 1 && parseInt(month) <= 12 && parseInt(day) >= 1 && parseInt(day) <= 31) {
           defaultReceiveDate = `${currentYear}-${month}-${day}`;
+          showToast(`已自動從檔名帶入進貨日期：${defaultReceiveDate}`);
         }
       }
     }
@@ -1431,7 +1435,6 @@ export default function ExpiryManager() {
     );
   }
 
-  // 安全抓取 weekdays 陣列，如果抓不到就給預設中文防崩潰
   const weekdaysArr = Array.isArray(t('weekdays')) ? t('weekdays') : ["日", "一", "二", "三", "四", "五", "六"];
 
   return (
