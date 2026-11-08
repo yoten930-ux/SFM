@@ -29,6 +29,8 @@ import {
   Minus,
   RefreshCw,
   Globe,
+  Users,
+  UserPlus
 } from "lucide-react";
 
 // --- 🌐 多國語言字典 (Translations) ---
@@ -39,13 +41,12 @@ const TRANSLATIONS = {
     staff: "一般",
     store: "店",
     change: "更換",
-    passwordPlaceholder: "輸入密碼...",
+    empIdPlaceholder: "請輸入員工編號...",
     login: "登 入",
     copyright: "向即期品說再見. All rights reserved.",
     designedBy: "Designed by NHS Peter Chen (Yow-Tyng Chen)",
-    loginSuccessAdmin: "登入成功：{store} (管理者)",
-    loginSuccessStaff: "登入成功：{store} (一般帳號)",
-    loginError: "密碼錯誤，請重試",
+    loginSuccess: "登入成功：{name} ({role})",
+    loginError: "找不到此員工編號，請確認後重試",
     allProducts: "全部商品",
     warning: "近期警戒",
     expired: "已過期",
@@ -94,10 +95,11 @@ const TRANSLATIONS = {
     locationSettings: "地點設定",
     newLocationPlaceholder: "輸入新地點名稱...",
     add: "新增",
-    securitySettings: "安全設定",
-    changePasswords: "修改各級密碼",
-    newAdminPwd: "新管理員密碼...",
-    newStaffPwd: "新一般員工密碼...",
+    userManagement: "人員權限管理",
+    empId: "員編",
+    empName: "姓名(選填)",
+    roleAdmin: "管理",
+    roleStaff: "一般",
     confirmUpdate: "確認更新",
     cancel: "取消",
     editProduct: "編輯商品",
@@ -136,23 +138,29 @@ const TRANSLATIONS = {
     toastSplitSameLocError: "新地點不能與原地點相同",
     toastAddSuccess: "新增成功",
     toastEditSuccess: "修改成功",
-    toastPwdUpdated: "密碼已更新",
+    toastUserAdded: "員工新增成功",
+    toastUserDeleted: "員工已刪除",
+    toastUserEmptyError: "員編不能為空",
+    toastUserExistsError: "此員編已存在",
+    toastUserLastAdminError: "必須至少保留一名管理員！",
     toastLocAdded: "新增成功",
     toastLocUpdated: "地點已更新",
     toastLocUpdateError: "更新地點失敗",
     toastLocExists: "該地點名稱已存在",
     toastLocEmpty: "地點名稱不能為空",
+    toastDateAutoFill: "已自動從檔名帶入進貨日期：{date}",
     systemPrompt: "系統提示",
     confirm: "確認",
     deleteConfirm: "確定要刪除這筆庫存嗎？",
     bulkDeleteConfirm: "確定要刪除選取的 {count} 筆庫存嗎？",
     deleteLocConfirm: "刪除地點 {loc}?",
+    deleteUserConfirm: "確定要刪除員工 {name} ({empId}) 嗎？",
     cameraError: "相機啟動錯誤",
     alignBarcode: "請對準條碼",
     loading: "載入中...",
     toastSyncSuccess: "整店庫存已完美覆蓋同步至試算表！",
     toastMarkSoldOut: "「{name}」已標記為賣完",
-    originalLocSuffix: "(原地點)"
+    originalLocSuffix: "(原地點)",
   },
   en: {
     appTitle: "Expiry Manager",
@@ -160,13 +168,12 @@ const TRANSLATIONS = {
     staff: "Staff",
     store: "Store",
     change: "Change",
-    passwordPlaceholder: "Enter password...",
+    empIdPlaceholder: "Enter Employee ID...",
     login: "Log In",
     copyright: "Expiry Manager. All rights reserved.",
     designedBy: "Designed by NHS Peter Chen (Yow-Tyng Chen)",
-    loginSuccessAdmin: "Login Success: {store} (Admin)",
-    loginSuccessStaff: "Login Success: {store} (Staff)",
-    loginError: "Incorrect password, please try again",
+    loginSuccess: "Login Success: {name} ({role})",
+    loginError: "Employee ID not found, please try again",
     allProducts: "All Items",
     warning: "Warning",
     expired: "Expired",
@@ -215,10 +222,11 @@ const TRANSLATIONS = {
     locationSettings: "Location Settings",
     newLocationPlaceholder: "New location name...",
     add: "Add",
-    securitySettings: "Security Settings",
-    changePasswords: "Change Passwords",
-    newAdminPwd: "New Admin Pwd...",
-    newStaffPwd: "New Staff Pwd...",
+    userManagement: "User Management",
+    empId: "Emp ID",
+    empName: "Name (Opt)",
+    roleAdmin: "Admin",
+    roleStaff: "Staff",
     confirmUpdate: "Confirm",
     cancel: "Cancel",
     editProduct: "Edit Product",
@@ -257,17 +265,23 @@ const TRANSLATIONS = {
     toastSplitSameLocError: "New location cannot be the same as original",
     toastAddSuccess: "Added successfully",
     toastEditSuccess: "Updated successfully",
-    toastPwdUpdated: "Password updated",
+    toastUserAdded: "User added successfully",
+    toastUserDeleted: "User deleted",
+    toastUserEmptyError: "Employee ID cannot be empty",
+    toastUserExistsError: "Employee ID already exists",
+    toastUserLastAdminError: "Must retain at least one Admin!",
     toastLocAdded: "Added successfully",
     toastLocUpdated: "Location updated",
     toastLocUpdateError: "Failed to update location",
     toastLocExists: "Location name already exists",
     toastLocEmpty: "Location name cannot be empty",
+    toastDateAutoFill: "Auto-filled date from filename: {date}",
     systemPrompt: "System Prompt",
     confirm: "Confirm",
     deleteConfirm: "Are you sure you want to delete this product?",
     bulkDeleteConfirm: "Are you sure you want to delete {count} selected products?",
     deleteLocConfirm: "Delete location {loc}?",
+    deleteUserConfirm: "Delete user {name} ({empId})?",
     cameraError: "Camera error",
     alignBarcode: "Align barcode",
     loading: "Loading...",
@@ -290,10 +304,7 @@ const loadScript = (src) => {
 
 const getTodayStr = () => {
   const today = new Date();
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(
-    2,
-    "0"
-  )}-${String(today.getDate()).padStart(2, "0")}`;
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 };
 
 const firebaseConfig = {
@@ -309,9 +320,7 @@ const GAS_WEB_APP_URL =
   "https://script.google.com/macros/s/AKfycbzN9e5Oq11mW3ATcw1cam3U4Ih8PDpmIHnIlCk-x0I0kTCU77EmJgyLo1CK9Z2n-ei-4Q/exec";
 const SHARED_SECRET = "IKEA_EXPIRY_SECURE_KEY_2024";
 
-// 🌟 加入了「台南」店
 const stores = ["內湖", "新莊", "新店", "小巨蛋", "青埔", "台中", "高雄", "台南"];
-// 🌟 補上第 8 個顏色對應台南店
 const STORE_COLORS = [
   "bg-blue-50 text-blue-800 border-blue-200",
   "bg-emerald-50 text-emerald-800 border-emerald-200",
@@ -326,15 +335,11 @@ const STORE_COLORS = [
 export default function ExpiryManager() {
   const [lang, setLang] = useState(localStorage.getItem("expiry_lang") || "zh");
   
-  // 🌟 終極加固版 t() 翻譯函數
   const t = (key, params = {}) => {
-    // 確保即使 lang 抓不到，也有預設中文可以對照防當機
     const dict = TRANSLATIONS[lang] || TRANSLATIONS['zh'];
     let val = dict[key];
-    
     if (val === undefined) return key; 
     if (Array.isArray(val)) return val; 
-    
     let text = String(val);
     Object.keys(params).forEach(p => {
         text = text.replace(`{${p}}`, params[p]);
@@ -356,10 +361,9 @@ export default function ExpiryManager() {
   const [toastMessage, setToastMessage] = useState(null);
   const [confirmDialog, setConfirmDialog] = useState(null);
 
-  const [auth, setAuth] = useState({ store: null, role: null, password: "" });
+  const [auth, setAuth] = useState({ store: null, role: null, empIdInput: "", empId: null, name: null });
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(true);
-  const [storePasswords, setStorePasswords] = useState({});
-  const [staffPasswords, setStaffPasswords] = useState({});
+  const [storeUsers, setStoreUsers] = useState([]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("name_group");
@@ -375,9 +379,9 @@ export default function ExpiryManager() {
   const [editingLocationIndex, setEditingLocationIndex] = useState(null);
   const [editingLocationValue, setEditingLocationValue] = useState("");
 
-  const [newPasswordInput, setNewPasswordInput] = useState("");
-  const [newStaffPwdInput, setNewStaffPwdInput] = useState("");
-  const [isEditingPassword, setIsEditingPassword] = useState(false);
+  const [newEmpId, setNewEmpId] = useState("");
+  const [newEmpName, setNewEmpName] = useState("");
+  const [newEmpRole, setNewEmpRole] = useState("staff");
 
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [calendarDate, setCalendarDate] = useState(new Date());
@@ -393,17 +397,9 @@ export default function ExpiryManager() {
   const [splitData, setSplitData] = useState({ sourceId: null, qty: 1, location: "" });
 
   const defaultForm = {
-    barcode: "",
-    name: "",
-    category: "room_temp",
-    location: "",
-    receiveDate: getTodayStr(),
-    expiryDate: "",
-    quantity: 1,
-    isSoldOut: false,
-    reminderDays: 60,
-    hasSecondReminder: false,
-    reminderDays2: 14,
+    barcode: "", name: "", category: "room_temp", location: "",
+    receiveDate: getTodayStr(), expiryDate: "", quantity: 1,
+    isSoldOut: false, reminderDays: 60, hasSecondReminder: false, reminderDays2: 14,
   };
   const [formData, setFormData] = useState(defaultForm);
   const [isImporting, setIsImporting] = useState(false);
@@ -416,9 +412,7 @@ export default function ExpiryManager() {
     const match = loc.match(/^([bB]?\d+(?:樓|[fF])?)/);
     if (match) {
         const prefix = match[1].toUpperCase();
-        if (prefix.includes('樓') || prefix.includes('F') || prefix.startsWith('B')) {
-            return prefix;
-        }
+        if (prefix.includes('樓') || prefix.includes('F') || prefix.startsWith('B')) return prefix;
     }
     return null;
   }).filter(Boolean))].sort((a, b) => {
@@ -459,15 +453,28 @@ export default function ExpiryManager() {
     setProducts(localProducts);
     setLocations(localSettings.locations || []);
 
-    if (localSettings.customPassword) setStorePasswords((prev) => ({ ...prev, [storeName]: localSettings.customPassword }));
-    if (localSettings.staffPassword) setStaffPasswords((prev) => ({ ...prev, [storeName]: localSettings.staffPassword }));
+    let currentUsers = localSettings.users;
+    if (!currentUsers || currentUsers.length === 0) {
+        currentUsers = [
+            { empId: localSettings.customPassword || "8888", name: "系統管理員", role: "admin" },
+            { empId: localSettings.staffPassword || "1234", name: "測試員工", role: "staff" }
+        ];
+    }
+    setStoreUsers(currentUsers);
     setLoading(false);
   };
 
   useEffect(() => {
     if (!librariesLoaded || !auth.store) return;
+    
+    // 🌟 核心修復 1：切換分店時清空使用者陣列，避免漏洞
     setLoading(true);
+    setStoreUsers([]); 
+
     if (!firebaseConfig.apiKey) return loadLocalData(auth.store);
+
+    let isSubscribed = true;
+    let unsubs = []; // 🌟 核心修復 2：移到外層讓 return 抓得到
 
     try {
       if (!window.firebase.apps.length) window.firebase.initializeApp(firebaseConfig);
@@ -475,9 +482,11 @@ export default function ExpiryManager() {
       const firebaseAuth = window.firebase.auth();
 
       firebaseAuth.signInAnonymously().then(() => {
+        if (!isSubscribed) return;
         setDb(firestoreDb);
         setUseLocalMode(false);
-        const unsubscribeProducts = firestoreDb
+        
+        const unsubProducts = firestoreDb
           .collection("stores")
           .doc(auth.store)
           .collection("products")
@@ -494,7 +503,9 @@ export default function ExpiryManager() {
             },
             () => loadLocalData(auth.store)
           );
-        const unsubscribeSettings = firestoreDb
+        unsubs.push(unsubProducts);
+
+        const unsubSettings = firestoreDb
           .collection("stores")
           .doc(auth.store)
           .collection("settings")
@@ -503,20 +514,35 @@ export default function ExpiryManager() {
             if (docSnap.exists) {
               const data = docSnap.data();
               setLocations(data.locations || ["倉庫A", "展示架", "冷藏室", "冷凍庫"]);
-              if (data.customPassword) setStorePasswords((prev) => ({ ...prev, [auth.store]: data.customPassword }));
-              if (data.staffPassword) setStaffPasswords((prev) => ({ ...prev, [auth.store]: data.staffPassword }));
+              let currentUsers = data.users;
+              if (!currentUsers || currentUsers.length === 0) {
+                  currentUsers = [
+                      { empId: data.customPassword || "8888", name: "系統管理員", role: "admin" },
+                      { empId: data.staffPassword || "1234", name: "測試員工", role: "staff" }
+                  ];
+              }
+              setStoreUsers(currentUsers);
             } else {
               setLocations(["倉庫A", "展示架", "冷藏室", "冷凍庫"]);
+              setStoreUsers([
+                { empId: "8888", name: "系統管理員", role: "admin" },
+                { empId: "1234", name: "測試員工", role: "staff" }
+              ]);
             }
           });
-        return () => {
-          unsubscribeProducts();
-          unsubscribeSettings();
-        };
+        unsubs.push(unsubSettings);
+      }).catch(() => {
+        // 匿名登入失敗（例如離線）時退回本機模式，避免登入畫面一直卡在載入中
+        if (isSubscribed) loadLocalData(auth.store);
       });
     } catch (error) {
       loadLocalData(auth.store);
     }
+
+    return () => {
+      isSubscribed = false;
+      unsubs.forEach(fn => fn && fn()); // 🌟 確保所有監聽器安全卸載
+    };
   }, [librariesLoaded, auth.store]);
 
   useEffect(() => {
@@ -563,73 +589,86 @@ export default function ExpiryManager() {
     setToastMessage({ message, type });
     setTimeout(() => setToastMessage(null), 3000);
   };
-  const confirmAction = (message, onConfirm) =>
-    setConfirmDialog({ message, onConfirm });
+  const confirmAction = (message, onConfirm) => setConfirmDialog({ message, onConfirm });
+
+  const updateUsersInDb = async (newUsersArray) => {
+    setStoreUsers(newUsersArray);
+    if (useLocalMode) {
+      let localSettings = JSON.parse(localStorage.getItem(`expiry_manager_settings_${auth.store}`)) || {};
+      localSettings.users = newUsersArray;
+      // 🌟 本地清空舊密碼
+      delete localSettings.customPassword;
+      delete localSettings.staffPassword;
+      localStorage.setItem(`expiry_manager_settings_${auth.store}`, JSON.stringify(localSettings));
+    } else if (db && auth.store) {
+      // 🌟 核心修復 3：寫入新權限的同時，抹除資料庫舊有的明文密碼欄位
+      await db.collection("stores").doc(auth.store).collection("settings").doc("config").set({ 
+        users: newUsersArray,
+        customPassword: window.firebase.firestore.FieldValue.delete(),
+        staffPassword: window.firebase.firestore.FieldValue.delete()
+      }, { merge: true });
+    }
+  };
 
   const handleLogin = (e) => {
     e.preventDefault();
-    const inputPwd = auth.password;
-    const customAdminPwd = storePasswords[auth.store] || "8888";
-    const customStaffPwd = staffPasswords[auth.store] || "1234";
+    if (loading || storeUsers.length === 0) return showToast(t('loading'), "warning");
 
-    if (inputPwd === customAdminPwd) {
-      setAuth((prev) => ({ ...prev, role: "admin" }));
+    const inputId = auth.empIdInput.trim();
+    const matchedUser = storeUsers.find(u => u.empId === inputId);
+
+    if (matchedUser) {
+      setAuth((prev) => ({ 
+        ...prev, 
+        role: matchedUser.role, 
+        empId: matchedUser.empId, 
+        name: matchedUser.name 
+      }));
       setIsLoginModalOpen(false);
-      showToast(t('loginSuccessAdmin', { store: auth.store }), "success");
-    } else if (inputPwd === customStaffPwd) {
-      setAuth((prev) => ({ ...prev, role: "staff" }));
-      setIsLoginModalOpen(false);
-      showToast(t('loginSuccessStaff', { store: auth.store }), "success");
+      showToast(t('loginSuccess', { 
+        name: matchedUser.name || matchedUser.empId, 
+        role: matchedUser.role === 'admin' ? t('manager') : t('staff') 
+      }), "success");
     } else {
       showToast(t('loginError'), "error");
     }
   };
 
   const handleLogout = () => {
-    setAuth({ store: null, role: null, password: "" });
+    setAuth({ store: null, role: null, empIdInput: "", empId: null, name: null });
+    setStoreUsers([]); 
     setIsLoginModalOpen(true);
   };
 
+  const getCurrentUserString = () => {
+    if (auth.name) return `${auth.name}(${auth.empId})`;
+    return auth.empId || (auth.role === "admin" ? "管理員" : "一般員工");
+  };
+
   const getExpiryStatus = (
-    expiryDate,
-    reminderDays = 60,
-    hasSecondReminder = false,
-    reminderDays2 = 14
+    expiryDate, reminderDays = 60, hasSecondReminder = false, reminderDays2 = 14
   ) => {
     const today = new Date(getTodayStr());
     const expDate = new Date(expiryDate);
     const diffDays = Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
+    const dangerThreshold = hasSecondReminder ? reminderDays2 : Math.ceil(reminderDays / 2);
 
-    const dangerThreshold = hasSecondReminder
-      ? reminderDays2
-      : Math.ceil(reminderDays / 2);
-
-    if (diffDays < 0)
-      return { status: "expired", label: t('statusExpired'), color: "text-red-600", bg: "bg-red-50", bgBar: "bg-red-400", border: "border-red-200", days: Math.abs(diffDays) };
-    if (diffDays <= dangerThreshold)
-      return { status: "danger", label: t('statusDanger'), color: "text-red-600", bg: "bg-red-50", bgBar: "bg-red-400", border: "border-red-200", days: diffDays };
-    if (diffDays <= reminderDays)
-      return { status: "warning", label: t('statusWarning'), color: "text-orange-600", bg: "bg-orange-50", bgBar: "bg-orange-400", border: "border-orange-200", days: diffDays };
+    if (diffDays < 0) return { status: "expired", label: t('statusExpired'), color: "text-red-600", bg: "bg-red-50", bgBar: "bg-red-400", border: "border-red-200", days: Math.abs(diffDays) };
+    if (diffDays <= dangerThreshold) return { status: "danger", label: t('statusDanger'), color: "text-red-600", bg: "bg-red-50", bgBar: "bg-red-400", border: "border-red-200", days: diffDays };
+    if (diffDays <= reminderDays) return { status: "warning", label: t('statusWarning'), color: "text-orange-600", bg: "bg-orange-50", bgBar: "bg-orange-400", border: "border-orange-200", days: diffDays };
     return { status: "safe", label: t('statusSafe'), color: "text-green-600", bg: "bg-green-50", bgBar: "bg-green-400", border: "border-green-200", days: diffDays };
   };
 
   const syncSnapshotToGoogleSheets = async (productsToSync) => {
-    const activeProducts = productsToSync.filter(
-      (p) => !p.isSoldOut && p.quantity > 0
-    );
+    const activeProducts = productsToSync.filter(p => !p.isSoldOut && p.quantity > 0);
     const payload = {
       secret: SHARED_SECRET,
       action: "bulk_sync",
       store: auth.store,
       items: activeProducts.map((p) => ({
-        name: p.name,
-        barcode: p.barcode || "",
-        category: p.category || "room_temp",
-        expiryDate: p.expiryDate,
-        receiveDate: p.receiveDate || "",
-        store: auth.store,
-        quantity: p.quantity,
-        location: p.location || "未指定",
+        name: p.name, barcode: p.barcode || "", category: p.category || "room_temp",
+        expiryDate: p.expiryDate, receiveDate: p.receiveDate || "",
+        store: auth.store, quantity: p.quantity, location: p.location || "未指定",
         reminderDays: p.reminderDays !== undefined ? p.reminderDays : 60,
         hasSecondReminder: p.hasSecondReminder || false,
         reminderDays2: p.reminderDays2 !== undefined ? p.reminderDays2 : 14,
@@ -637,9 +676,7 @@ export default function ExpiryManager() {
     };
     try {
       await fetch(GAS_WEB_APP_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload),
       });
     } catch (err) {}
@@ -656,7 +693,6 @@ export default function ExpiryManager() {
 
   const handleStartScanner = (target) => {
     if (!window.Html5Qrcode) return showToast(t('loading'), "warning");
-
     setScannerTarget(target);
     setIsScannerOpen(true);
 
@@ -664,14 +700,10 @@ export default function ExpiryManager() {
       try {
         const html5QrCode = new window.Html5Qrcode("reader", {
           formatsToSupport: [
-            window.Html5QrcodeSupportedFormats.EAN_13,
-            window.Html5QrcodeSupportedFormats.EAN_8,
-            window.Html5QrcodeSupportedFormats.CODE_128,
-            window.Html5QrcodeSupportedFormats.UPC_A,
-            window.Html5QrcodeSupportedFormats.UPC_E,
+            window.Html5QrcodeSupportedFormats.EAN_13, window.Html5QrcodeSupportedFormats.EAN_8,
+            window.Html5QrcodeSupportedFormats.CODE_128, window.Html5QrcodeSupportedFormats.UPC_A, window.Html5QrcodeSupportedFormats.UPC_E,
           ],
         });
-
         scannerRef.current = html5QrCode;
         const boxWidth = Math.min(window.innerWidth - 40, 300);
         const boxHeight = Math.floor(boxWidth * 0.6);
@@ -679,26 +711,18 @@ export default function ExpiryManager() {
         html5QrCode
           .start(
             { facingMode: "environment" },
-            {
-              fps: 15,
-              qrbox: { width: boxWidth, height: boxHeight },
-              disableFlip: true,
-              experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-            },
+            { fps: 15, qrbox: { width: boxWidth, height: boxHeight }, disableFlip: true, experimentalFeatures: { useBarCodeDetectorIfSupported: true } },
             (decodedText) => {
               if (target === "form") setFormData((prev) => ({ ...prev, barcode: decodedText }));
               else if (target === "search") setSearchQuery(decodedText);
               handleStopScanner();
             },
             () => {}
-          )
-          .catch((err) => {
-            console.error("相機啟動失敗：", err);
+          ).catch((err) => {
             showToast(`${t('cameraError')}: ${err?.message || err}`, "error");
             handleStopScanner();
           });
       } catch (err) {
-        console.error("Scanner error:", err);
         showToast(`${t('cameraError')}: ${err?.message || err}`, "error");
         handleStopScanner();
       }
@@ -733,10 +757,7 @@ export default function ExpiryManager() {
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
+    setFormData((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
   };
 
   const closeModal = () => {
@@ -756,10 +777,10 @@ export default function ExpiryManager() {
     try {
       if (useLocalMode) {
         setLocations(updatedLocations);
-        localStorage.setItem(
-          `expiry_manager_settings_${auth.store}`,
-          JSON.stringify({ locations: updatedLocations, customPassword: storePasswords[auth.store], staffPassword: staffPasswords[auth.store] })
-        );
+        let localSettings = JSON.parse(localStorage.getItem(`expiry_manager_settings_${auth.store}`)) || {};
+        localSettings.locations = updatedLocations;
+        localStorage.setItem(`expiry_manager_settings_${auth.store}`, JSON.stringify(localSettings));
+        
         let changed = false;
         const updatedProducts = products.map((p) => {
           if (p.location === locToEdit) { changed = true; return { ...p, location: newLoc }; }
@@ -794,7 +815,7 @@ export default function ExpiryManager() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const currentUserRole = auth.role === "admin" ? "管理" : "一般";
+    const currentUserStr = getCurrentUserString();
 
     const isLocationChanged = editingId
       ? formData.location !== products.find(p => p.id === editingId)?.location
@@ -802,16 +823,11 @@ export default function ExpiryManager() {
 
     const dataToSave = {
       ...formData,
-      name: formData.name.trim(),
-      barcode: String(formData.barcode).trim(),
-      quantity: Number(formData.quantity),
-      reminderDays: Number(formData.reminderDays),
-      reminderDays2: Number(formData.reminderDays2),
+      name: formData.name.trim(), barcode: String(formData.barcode).trim(), quantity: Number(formData.quantity),
+      reminderDays: Number(formData.reminderDays), reminderDays2: Number(formData.reminderDays2),
       updatedAt: new Date().toISOString(),
-      locationUpdatedAt: isLocationChanged
-        ? new Date().toISOString()
-        : (products.find(p => p.id === editingId)?.locationUpdatedAt || new Date().toISOString()),
-      lastUpdatedBy: currentUserRole,
+      locationUpdatedAt: isLocationChanged ? new Date().toISOString() : (products.find(p => p.id === editingId)?.locationUpdatedAt || new Date().toISOString()),
+      lastUpdatedBy: currentUserStr,
     };
 
     if (dataToSave.quantity <= 0) dataToSave.isSoldOut = true;
@@ -881,10 +897,10 @@ export default function ExpiryManager() {
     if (!splitData.location) return showToast(t('toastSplitLocError'), "error");
     if (splitData.location === source.location) return showToast(t('toastSplitSameLocError'), "error");
 
-    const currentUserRole = auth.role === "admin" ? "管理" : "一般";
+    const currentUserStr = getCurrentUserString();
     const nowStr = new Date().toISOString();
 
-    const updatedSource = { ...source, quantity: source.quantity - moveQty, updatedAt: nowStr, lastUpdatedBy: currentUserRole };
+    const updatedSource = { ...source, quantity: source.quantity - moveQty, updatedAt: nowStr, lastUpdatedBy: currentUserStr };
     let updatedProducts = products.map((p) => p.id === source.id ? updatedSource : p);
 
     const existingDestIdx = updatedProducts.findIndex(
@@ -899,7 +915,7 @@ export default function ExpiryManager() {
     if (existingDestIdx >= 0) {
       destIdToUpdate = updatedProducts[existingDestIdx].id;
       newDestQty = updatedProducts[existingDestIdx].quantity + moveQty;
-      updatedProducts[existingDestIdx] = { ...updatedProducts[existingDestIdx], quantity: newDestQty, isSoldOut: false, updatedAt: nowStr, lastUpdatedBy: currentUserRole };
+      updatedProducts[existingDestIdx] = { ...updatedProducts[existingDestIdx], quantity: newDestQty, isSoldOut: false, updatedAt: nowStr, lastUpdatedBy: currentUserStr };
     } else {
       newDestProductData = { ...source };
       delete newDestProductData.id; 
@@ -907,7 +923,7 @@ export default function ExpiryManager() {
       newDestProductData.location = splitData.location;
       newDestProductData.updatedAt = nowStr;
       newDestProductData.locationUpdatedAt = nowStr; 
-      newDestProductData.lastUpdatedBy = currentUserRole;
+      newDestProductData.lastUpdatedBy = currentUserStr;
       let generatedId = useLocalMode ? Date.now().toString() + Math.random().toString(36).substr(2, 5) : db.collection("stores").doc().id;
       newDestProductWithId = { ...newDestProductData, id: generatedId };
       updatedProducts.push(newDestProductWithId);
@@ -919,9 +935,9 @@ export default function ExpiryManager() {
       syncSnapshotToGoogleSheets(updatedProducts);
     } else if (db && auth.store) {
       const batch = db.batch();
-      batch.update(db.collection("stores").doc(auth.store).collection("products").doc(source.id), { quantity: updatedSource.quantity, updatedAt: nowStr, lastUpdatedBy: currentUserRole });
+      batch.update(db.collection("stores").doc(auth.store).collection("products").doc(source.id), { quantity: updatedSource.quantity, updatedAt: nowStr, lastUpdatedBy: currentUserStr });
       if (destIdToUpdate) {
-        batch.update(db.collection("stores").doc(auth.store).collection("products").doc(destIdToUpdate), { quantity: newDestQty, isSoldOut: false, updatedAt: nowStr, lastUpdatedBy: currentUserRole });
+        batch.update(db.collection("stores").doc(auth.store).collection("products").doc(destIdToUpdate), { quantity: newDestQty, isSoldOut: false, updatedAt: nowStr, lastUpdatedBy: currentUserStr });
       } else if (newDestProductData) {
         batch.set(db.collection("stores").doc(auth.store).collection("products").doc(newDestProductWithId.id), newDestProductData);
       }
@@ -937,8 +953,8 @@ export default function ExpiryManager() {
     const currentQty = Number(product.quantity);
     if (isNaN(currentQty) || currentQty <= 1) return handleMarkSoldOut(product);
 
-    const currentUserRole = auth.role === "admin" ? "管理" : "一般";
-    const updatedProduct = { ...product, quantity: currentQty - 1, updatedAt: new Date().toISOString(), lastUpdatedBy: currentUserRole };
+    const currentUserStr = getCurrentUserString();
+    const updatedProduct = { ...product, quantity: currentQty - 1, updatedAt: new Date().toISOString(), lastUpdatedBy: currentUserStr };
     let newProductsList = products.map((p) => p.id === product.id ? updatedProduct : p);
 
     if (useLocalMode) {
@@ -952,8 +968,8 @@ export default function ExpiryManager() {
   };
 
   const handleMarkSoldOut = async (product) => {
-    const currentUserRole = auth.role === "admin" ? "管理" : "一般";
-    const updatedProduct = { ...product, isSoldOut: true, updatedAt: new Date().toISOString(), lastUpdatedBy: currentUserRole };
+    const currentUserStr = getCurrentUserString();
+    const updatedProduct = { ...product, isSoldOut: true, updatedAt: new Date().toISOString(), lastUpdatedBy: currentUserStr };
     let newProductsList = products.map((p) => p.id === product.id ? updatedProduct : p);
 
     if (useLocalMode) {
@@ -1041,6 +1057,7 @@ export default function ExpiryManager() {
       "進貨日期": p.receiveDate,
       "有效期限": p.expiryDate,
       "提醒天數": p.reminderDays,
+      "最後異動者": p.lastUpdatedBy || "系統" 
     }));
 
     const ws = window.XLSX.utils.json_to_sheet(exportData);
@@ -1060,14 +1077,17 @@ export default function ExpiryManager() {
     let defaultReceiveDate = getTodayStr();
     const filenameMatch = file.name.match(/(\d{4}-\d{2}-\d{2})|(?:\D|^)(\d{4})(?:\D|$)/);
     if (filenameMatch) {
-      if (filenameMatch[1]) { defaultReceiveDate = filenameMatch[1]; } 
+      if (filenameMatch[1]) { 
+        defaultReceiveDate = filenameMatch[1]; 
+        showToast(t('toastDateAutoFill', {date: defaultReceiveDate}));
+      } 
       else if (filenameMatch[2]) {
         const month = filenameMatch[2].substring(0, 2);
         const day = filenameMatch[2].substring(2, 4);
         const currentYear = new Date().getFullYear();
         if (parseInt(month) >= 1 && parseInt(month) <= 12 && parseInt(day) >= 1 && parseInt(day) <= 31) {
           defaultReceiveDate = `${currentYear}-${month}-${day}`;
-          showToast(`已自動從檔名帶入進貨日期：${defaultReceiveDate}`);
+          showToast(t('toastDateAutoFill', {date: defaultReceiveDate}));
         }
       }
     }
@@ -1082,7 +1102,7 @@ export default function ExpiryManager() {
 
         const newProducts = [];
         let skippedCount = 0;
-        const currentUserRole = auth.role === "admin" ? "管理" : "一般";
+        const currentUserStr = getCurrentUserString();
 
         for (const row of data) {
           let rawQuantity = row["數量(最小單位)"] || row["數量"] || row["庫存"] || row["Qty"] || 1;
@@ -1143,7 +1163,7 @@ export default function ExpiryManager() {
             reminderDays2: rDays2,
             updatedAt: new Date().toISOString(),
             locationUpdatedAt: new Date().toISOString(),
-            lastUpdatedBy: currentUserRole,
+            lastUpdatedBy: currentUserStr,
           });
         }
 
@@ -1160,7 +1180,7 @@ export default function ExpiryManager() {
             updatedProducts[existingIdx].quantity = mergedQty;
             updatedProducts[existingIdx].isSoldOut = mergedQty <= 0;
             updatedProducts[existingIdx].updatedAt = new Date().toISOString();
-            updatedProducts[existingIdx].lastUpdatedBy = currentUserRole;
+            updatedProducts[existingIdx].lastUpdatedBy = currentUserStr;
             mergedExistingProducts[updatedProducts[existingIdx].id] = updatedProducts[existingIdx];
           } else {
             updatedProducts.push(newProd);
@@ -1402,12 +1422,12 @@ export default function ExpiryManager() {
                   </span>
                 </div>
                 <input
-                  type="password"
-                  placeholder={t('passwordPlaceholder')}
+                  type="text"
+                  placeholder={t('empIdPlaceholder')}
                   required
-                  value={auth.password}
+                  value={auth.empIdInput}
                   onChange={(e) =>
-                    setAuth((prev) => ({ ...prev, password: e.target.value }))
+                    setAuth((prev) => ({ ...prev, empIdInput: e.target.value }))
                   }
                   className="w-full px-4 py-4 border-2 rounded-2xl font-bold text-center text-lg outline-none focus:border-[#0058a3] bg-gray-50 transition"
                   autoFocus
@@ -1506,8 +1526,8 @@ export default function ExpiryManager() {
               {t('appTitle')}
             </h1>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-[10px] bg-white/20 text-white px-2 py-0.5 rounded font-bold">
-                {auth.store} {t('store')} ({auth.role === "admin" ? t('manager') : t('staff')})
+              <span className="text-[10px] bg-white/20 text-white px-2 py-0.5 rounded font-bold truncate max-w-[120px]">
+                {auth.store} {t('store')} - {auth.name || auth.empId} ({auth.role === "admin" ? t('manager') : t('staff')})
               </span>
               <button onClick={toggleLang} className="text-white/70 hover:text-white flex items-center gap-1 ml-1 bg-white/10 px-2 py-0.5 rounded">
                 <Globe className="w-3.5 h-3.5" />
@@ -1959,8 +1979,8 @@ export default function ExpiryManager() {
                               {!isActuallySoldOut && (
                                 <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded ml-auto flex items-center gap-1">
                                   <Clock className="w-3 h-3" />
-                                  {product.lastUpdatedBy
-                                    ? `${product.lastUpdatedBy === "管理" ? t('manager') : (product.lastUpdatedBy === "一般" ? t('staff') : product.lastUpdatedBy)}${t('updateSuffix')}`
+                                  {product.lastUpdatedBy 
+                                    ? `${product.lastUpdatedBy === "管理" ? t('manager') : (product.lastUpdatedBy === "一般" ? t('staff') : product.lastUpdatedBy)} ${t('updateSuffix')}`
                                     : t('system')}
                                 </span>
                               )}
@@ -2100,6 +2120,82 @@ export default function ExpiryManager() {
                 {isSyncing ? t('syncing') : t('syncToSheet')}
               </button>
             </div>
+            
+            {/* 🌟 權限管理 (Users) */}
+            <h3 className="font-bold text-sm text-slate-700 mb-2 border-b pb-1 flex items-center gap-1">
+              <Users className="w-4 h-4" /> {t('userManagement')}
+            </h3>
+            <div className="flex flex-col gap-2 mb-4 bg-slate-50 p-3 rounded-xl border">
+              <div className="flex gap-2">
+                <input
+                  value={newEmpId}
+                  onChange={(e) => setNewEmpId(e.target.value)}
+                  placeholder={t('empId')}
+                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm font-bold outline-none"
+                />
+                <input
+                  value={newEmpName}
+                  onChange={(e) => setNewEmpName(e.target.value)}
+                  placeholder={t('empName')}
+                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm font-bold outline-none"
+                />
+              </div>
+              <div className="flex gap-2">
+                <select
+                  value={newEmpRole}
+                  onChange={(e) => setNewEmpRole(e.target.value)}
+                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm font-bold outline-none bg-white"
+                >
+                  <option value="staff">{t('roleStaff')}</option>
+                  <option value="admin">{t('roleAdmin')}</option>
+                </select>
+                <button
+                  onClick={() => {
+                    const empIdTrim = newEmpId.trim();
+                    if (!empIdTrim) return showToast(t('toastUserEmptyError'), "error");
+                    if (storeUsers.some(u => u.empId === empIdTrim)) return showToast(t('toastUserExistsError'), "error");
+                    
+                    const updated = [...storeUsers, { empId: empIdTrim, name: newEmpName.trim(), role: newEmpRole }];
+                    updateUsersInDb(updated);
+                    setNewEmpId(""); setNewEmpName(""); setNewEmpRole("staff");
+                    showToast(t('toastUserAdded'), "success");
+                  }}
+                  className="px-4 py-2 bg-[#0058a3] text-[#FBD914] font-bold rounded-lg flex items-center justify-center gap-1"
+                >
+                  <UserPlus className="w-4 h-4" /> {t('add')}
+                </button>
+              </div>
+            </div>
+            <div className="max-h-[15vh] overflow-y-auto space-y-2 mb-6">
+              {storeUsers.map((u) => (
+                <div key={u.empId} className="flex justify-between items-center bg-white p-2.5 rounded-xl border shadow-sm">
+                  <div className="flex flex-col min-w-0 pr-2">
+                    <span className="text-sm font-bold truncate text-slate-800">
+                      {u.name || u.empId} <span className="text-xs text-gray-500 font-mono ml-1">({u.empId})</span>
+                    </span>
+                    <span className={`text-[10px] w-fit px-1.5 py-0.5 rounded ${u.role === 'admin' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
+                      {u.role === 'admin' ? t('roleAdmin') : t('roleStaff')}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() =>
+                      confirmAction(t('deleteUserConfirm', {name: u.name || t('locationUnassigned'), empId: u.empId}), () => {
+                        const updated = storeUsers.filter((user) => user.empId !== u.empId);
+                        if (!updated.some(user => user.role === 'admin')) {
+                            return showToast(t('toastUserLastAdminError'), "error");
+                        }
+                        updateUsersInDb(updated);
+                        showToast(t('toastUserDeleted'), "success");
+                      })
+                    }
+                    className="p-2 text-red-400 hover:bg-red-50 rounded-lg flex items-center justify-center shrink-0"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
             <h3 className="font-bold text-sm text-slate-700 mb-2 border-b pb-1">
               {t('locationSettings')}
             </h3>
@@ -2124,8 +2220,7 @@ export default function ExpiryManager() {
                       `expiry_manager_settings_${auth.store}`,
                       JSON.stringify({
                         locations: updated,
-                        customPassword: storePasswords[auth.store],
-                        staffPassword: staffPasswords[auth.store],
+                        users: storeUsers,
                       })
                     );
                   else
@@ -2143,7 +2238,7 @@ export default function ExpiryManager() {
                 {t('add')}
               </button>
             </div>
-            <div className="max-h-[20vh] overflow-y-auto space-y-2 mb-6">
+            <div className="max-h-[15vh] overflow-y-auto space-y-2 mb-6">
               {locations.map((loc, idx) => (
                 <div
                   key={loc}
@@ -2199,8 +2294,7 @@ export default function ExpiryManager() {
                                   `expiry_manager_settings_${auth.store}`,
                                   JSON.stringify({
                                     locations: updated,
-                                    customPassword: storePasswords[auth.store],
-                                    staffPassword: staffPasswords[auth.store],
+                                    users: storeUsers,
                                   })
                                 );
                               else
@@ -2221,94 +2315,6 @@ export default function ExpiryManager() {
                 </div>
               ))}
             </div>
-            <h3 className="font-bold text-sm text-slate-700 mb-2 border-b pb-1">
-              {t('securitySettings')}
-            </h3>
-            {!isEditingPassword ? (
-              <button
-                onClick={() => setIsEditingPassword(true)}
-                className="w-full py-2.5 border-2 rounded-xl text-slate-600 font-bold"
-              >
-                {t('changePasswords')}
-              </button>
-            ) : (
-              <div className="space-y-2 animate-in fade-in">
-                <input
-                  type="text"
-                  value={newPasswordInput}
-                  onChange={(e) => setNewPasswordInput(e.target.value)}
-                  placeholder={t('newAdminPwd')}
-                  className="w-full px-3 py-2 border-2 rounded-xl text-sm font-bold outline-none min-w-0"
-                />
-                <input
-                  type="text"
-                  value={newStaffPwdInput}
-                  onChange={(e) => setNewStaffPwdInput(e.target.value)}
-                  placeholder={t('newStaffPwd')}
-                  className="w-full px-3 py-2 border-2 rounded-xl text-sm font-bold outline-none min-w-0"
-                />
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => {
-                      const newAdmin =
-                        newPasswordInput.trim() ||
-                        storePasswords[auth.store] ||
-                        "8888";
-                      const newStaff =
-                        newStaffPwdInput.trim() ||
-                        staffPasswords[auth.store] ||
-                        "1234";
-                      if (db && !useLocalMode) {
-                        db.collection("stores")
-                          .doc(auth.store)
-                          .collection("settings")
-                          .doc("config")
-                          .set(
-                            {
-                              customPassword: newAdmin,
-                              staffPassword: newStaff,
-                            },
-                            { merge: true }
-                          );
-                      } else {
-                        const localSettings = JSON.parse(
-                          localStorage.getItem(
-                            `expiry_manager_settings_${auth.store}`
-                          )
-                        ) || {
-                          locations: ["倉庫A", "展示架", "冷藏室", "冷凍庫"],
-                        };
-                        localSettings.customPassword = newAdmin;
-                        localSettings.staffPassword = newStaff;
-                        localStorage.setItem(
-                          `expiry_manager_settings_${auth.store}`,
-                          JSON.stringify(localSettings)
-                        );
-                      }
-                      setStorePasswords((prev) => ({
-                        ...prev,
-                        [auth.store]: newAdmin,
-                      }));
-                      setStaffPasswords((prev) => ({
-                        ...prev,
-                        [auth.store]: newStaff,
-                      }));
-                      setIsEditingPassword(false);
-                      showToast(t('toastPwdUpdated'), "success");
-                    }}
-                    className="flex-1 py-2 bg-orange-500 text-white font-bold rounded-xl text-sm flex items-center justify-center"
-                  >
-                    {t('confirmUpdate')}
-                  </button>
-                  <button
-                    onClick={() => setIsEditingPassword(false)}
-                    className="flex-1 py-2 bg-gray-200 text-gray-600 font-bold rounded-xl text-sm flex items-center justify-center"
-                  >
-                    {t('cancel')}
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       )}
