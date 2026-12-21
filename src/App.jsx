@@ -79,6 +79,8 @@ const TRANSLATIONS = {
     statusDanger: "高度警戒",
     statusWarning: "中度警戒",
     statusSafe: "安全無虞",
+    statusInvalid: "日期異常",
+    invalidDateCount: "日期異常",
     overDays: "超{days}天",
     leftDays: "剩{days}天",
     soldOut: "已售完",
@@ -161,6 +163,35 @@ const TRANSLATIONS = {
     toastSyncSuccess: "整店庫存已完美覆蓋同步至試算表！",
     toastMarkSoldOut: "「{name}」已標記為賣完",
     originalLocSuffix: "(原地點)",
+    toastMergeSuccess: "已合併至既有批次（總數：{qty}）",
+    toastMergeReminderUpdated: "已合併至既有批次（總數：{qty}，提醒天數已更新）",
+    toastNameMismatchWarning: "注意：條碼與既有商品「{existingName}」相同但名稱不同，已另建新筆，請確認！",
+    toastValidationNameEmpty: "商品名稱不能為空",
+    toastValidationExpiryInvalid: "有效期限必填且必須為真實存在的日期",
+    toastValidationReceiveInvalid: "進貨日期必填且必須為真實存在的日期",
+    toastValidationExpiryBeforeReceive: "有效期限不可早於進貨日期，請修正其中一個日期",
+    toastValidationQtyInvalid: "數量必須為非負整數",
+    toastValidationQtyPositive: "新增商品時數量必須大於 0",
+    toastValidationReminderRange: "提醒天數必須為 0 至 365 的整數",
+    toastValidationReminder2Invalid: "第二提醒天數必須為 0 至 365 的整數，且小於第一提醒天數",
+    toastValidationLocationRequired: "請選擇存放地點",
+    confirmExpiredProduct: "此商品有效期限（{date}）已過期，確定仍要登記入庫嗎？",
+    confirmEditZeroSoldOut: "數量設為 0 將標記為「已售完」，確定要儲存嗎？",
+    confirmQtyConflict: "此商品數量已被他人修改為 {serverQty}（您開啟編輯時為 {originalQty}），確定要覆蓋為 {newQty} 嗎？",
+    toastSplitInsufficientQty: "分貨失敗：雲端最新庫存不足（目前剩餘 {qty}），操作已取消",
+    toastOpFailed: "操作失敗：{reason}",
+    toastBatchResult: "作業完成：成功 {success} 筆，失敗 {failed} 筆",
+    toastImportSummary: "匯入完成！新增 {added} 筆、合併 {merged} 筆、略過 {skipped} 筆（提醒：重跑同一檔案會再次累加數量）",
+    toastImportSummaryWithFail: "匯入完成（部分失敗）：新增 {added} 筆、合併 {merged} 筆、略過 {skipped} 筆、寫入失敗 {failed} 筆",
+    toastFilenameDateInvalid: "檔名日期「{raw}」無效，已改用今日日期：{date}",
+    importBlankLocationNotice: "提醒：{count} 筆存放地點空白",
+    importFailedBannerTitle: "匯入部分失敗，以下區段尚未寫入（可只重跑失敗段，成功段不會重送）：",
+    importFailedChunkItem: "第 {chunk} 段（彙總後第 {start}–{end} 筆）：{reason}",
+    retryFailedChunksBtn: "只重跑失敗段",
+    retryingFailedChunks: "重跑失敗段中...",
+    toastRetryAllSuccess: "失敗段已全數重跑成功！",
+    toastRetryPartialFail: "重跑完成：成功 {success} 筆，仍有 {failed} 筆失敗",
+    dismiss: "關閉",
   },
   en: {
     appTitle: "Expiry Manager",
@@ -206,6 +237,8 @@ const TRANSLATIONS = {
     statusDanger: "High Risk",
     statusWarning: "Warning",
     statusSafe: "Safe",
+    statusInvalid: "Invalid Date",
+    invalidDateCount: "Invalid Date",
     overDays: "{days}d over",
     leftDays: "{days}d left",
     soldOut: "Sold Out",
@@ -287,7 +320,36 @@ const TRANSLATIONS = {
     loading: "Loading...",
     toastSyncSuccess: "Inventory synced to Google Sheets successfully!",
     toastMarkSoldOut: "Marked '{name}' as sold out",
-    originalLocSuffix: "(Original)"
+    originalLocSuffix: "(Original)",
+    toastMergeSuccess: "Merged into existing batch (Total: {qty})",
+    toastMergeReminderUpdated: "Merged into existing batch (Total: {qty}, reminder updated)",
+    toastNameMismatchWarning: "Notice: Barcode matches '{existingName}' with a different name. Created as new entry, please verify!",
+    toastValidationNameEmpty: "Product name cannot be empty",
+    toastValidationExpiryInvalid: "Expiry date is required and must be a valid calendar date",
+    toastValidationReceiveInvalid: "Receive date is required and must be a valid calendar date",
+    toastValidationExpiryBeforeReceive: "Expiry date cannot be earlier than receive date",
+    toastValidationQtyInvalid: "Quantity must be a non-negative integer",
+    toastValidationQtyPositive: "Quantity must be greater than 0 when adding a new product",
+    toastValidationReminderRange: "Reminder days must be an integer between 0 and 365",
+    toastValidationReminder2Invalid: "2nd reminder must be an integer (0-365) and less than 1st reminder",
+    toastValidationLocationRequired: "Please select a storage location",
+    confirmExpiredProduct: "Expiry date ({date}) is already expired. Still save this record?",
+    confirmEditZeroSoldOut: "Setting quantity to 0 will mark this item as Sold Out. Continue?",
+    confirmQtyConflict: "Quantity was updated by someone else to {serverQty} (was {originalQty}). Overwrite with {newQty}?",
+    toastSplitInsufficientQty: "Split failed: insufficient latest stock (remaining: {qty}). Cancelled.",
+    toastOpFailed: "Operation failed: {reason}",
+    toastBatchResult: "Done: {success} succeeded, {failed} failed",
+    toastImportSummary: "Import done! Added: {added}, Merged: {merged}, Skipped: {skipped} (Note: re-importing the same file will add quantities again)",
+    toastImportSummaryWithFail: "Import done (partial failure): Added: {added}, Merged: {merged}, Skipped: {skipped}, Failed: {failed}",
+    toastFilenameDateInvalid: "Invalid date '{raw}' in filename; using today ({date}) instead",
+    importBlankLocationNotice: "Notice: {count} row(s) have blank location",
+    importFailedBannerTitle: "Partial import failure. Failed chunks (retry only failed chunks without duplicating succeeded ones):",
+    importFailedChunkItem: "Chunk #{chunk} (aggregated items {start}-{end}): {reason}",
+    retryFailedChunksBtn: "Retry Failed Chunks Only",
+    retryingFailedChunks: "Retrying...",
+    toastRetryAllSuccess: "All failed chunks succeeded on retry!",
+    toastRetryPartialFail: "Retry done: {success} succeeded, {failed} still failed",
+    dismiss: "Dismiss"
   }
 };
 
@@ -305,6 +367,100 @@ const loadScript = (src) => {
 const getTodayStr = () => {
   const today = new Date();
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+};
+
+const isValidDateString = (dateStr) => {
+  if (typeof dateStr !== "string") return false;
+  const trimmed = dateStr.trim();
+  const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const d = new Date(year, month - 1, day);
+  return (
+    d.getFullYear() === year &&
+    d.getMonth() === month - 1 &&
+    d.getDate() === day
+  );
+};
+
+const normalizeBarcode = (barcode) => String(barcode || "").trim().toLowerCase();
+
+const normalizeCategory = (category) => (category === "frozen" || category === "冷凍" ? "frozen" : "room_temp");
+
+const buildMergeKey = ({ barcode, expiryDate, location, category }) => {
+  return [
+    normalizeBarcode(barcode),
+    String(expiryDate || "").trim(),
+    String(location || "").trim(),
+    normalizeCategory(category),
+  ].join("|");
+};
+
+const buildDeterministicDocId = (mergeKey, name) => {
+  const raw = `${mergeKey}|${String(name || "").trim()}`;
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  const hex = (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  return `imp_${hex}`;
+};
+
+const pickEarlierDate = (dateA, dateB) => {
+  const validA = isValidDateString(dateA);
+  const validB = isValidDateString(dateB);
+  if (validA && validB) return dateA <= dateB ? dateA : dateB;
+  if (validA) return dateA;
+  if (validB) return dateB;
+  return dateA || dateB || "";
+};
+
+const commitOperationsInChunks = async (db, operations, chunkSize = 400) => {
+  let successOps = 0;
+  let failedOps = 0;
+  const failedChunks = [];
+  const errors = [];
+  let chunkIndex = 0;
+  for (let i = 0; i < operations.length; i += chunkSize) {
+    chunkIndex++;
+    const chunk = operations.slice(i, i + chunkSize);
+    const startItem = i + 1;
+    const endItem = i + chunk.length;
+    const batch = db.batch();
+    chunk.forEach((op) => {
+      if (op.type === "set") {
+        batch.set(op.ref, op.data, op.options || {});
+      } else if (op.type === "update") {
+        batch.update(op.ref, op.data);
+      } else if (op.type === "delete") {
+        batch.delete(op.ref);
+      }
+    });
+    try {
+      await batch.commit();
+      successOps += chunk.length;
+    } catch (err) {
+      const reason = err?.message || String(err);
+      failedOps += chunk.length;
+      errors.push(reason);
+      failedChunks.push({
+        chunkIndex,
+        startItem,
+        endItem,
+        ops: chunk,
+        error: reason,
+      });
+    }
+  }
+  return { successOps, failedOps, failedChunks, errors };
 };
 
 const firebaseConfig = {
@@ -389,6 +545,7 @@ export default function ExpiryManager() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [editingOriginalQty, setEditingOriginalQty] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 15;
   const [selectedIds, setSelectedIds] = useState(new Set());
@@ -403,6 +560,8 @@ export default function ExpiryManager() {
   };
   const [formData, setFormData] = useState(defaultForm);
   const [isImporting, setIsImporting] = useState(false);
+  const [failedImportChunks, setFailedImportChunks] = useState(null);
+  const [isRetryingImport, setIsRetryingImport] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [scannerTarget, setScannerTarget] = useState("form");
@@ -648,6 +807,17 @@ export default function ExpiryManager() {
   const getExpiryStatus = (
     expiryDate, reminderDays = 60, hasSecondReminder = false, reminderDays2 = 14
   ) => {
+    if (!isValidDateString(expiryDate)) {
+      return {
+        status: "invalid",
+        label: t('statusInvalid'),
+        color: "text-white",
+        bg: "bg-purple-700",
+        bgBar: "bg-purple-600",
+        border: "border-purple-400",
+        days: null,
+      };
+    }
     const today = new Date(getTodayStr());
     const expDate = new Date(expiryDate);
     const diffDays = Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
@@ -752,6 +922,7 @@ export default function ExpiryManager() {
   const handleEdit = (product) => {
     setFormData(product);
     setEditingId(product.id);
+    setEditingOriginalQty(Number(product.quantity) || 0);
     setIsModalOpen(true);
   };
 
@@ -763,6 +934,7 @@ export default function ExpiryManager() {
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingId(null);
+    setEditingOriginalQty(null);
     setFormData(defaultForm);
   };
 
@@ -791,100 +963,289 @@ export default function ExpiryManager() {
           localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
           syncSnapshotToGoogleSheets(updatedProducts);
         }
+        setEditingLocationIndex(null);
+        showToast(t('toastLocUpdated'), "success");
       } else if (db && auth.store) {
-        const batch = db.batch();
-        batch.set(db.collection("stores").doc(auth.store).collection("settings").doc("config"), { locations: updatedLocations }, { merge: true });
         const productsToUpdate = products.filter((p) => p.location === locToEdit);
-        productsToUpdate.forEach((p) => {
-          batch.update(db.collection("stores").doc(auth.store).collection("products").doc(p.id), { location: newLoc });
-        });
-        await batch.commit();
-        setLocations(updatedLocations);
-        if (productsToUpdate.length > 0) {
-          const updatedProducts = products.map((p) => (p.location === locToEdit ? { ...p, location: newLoc } : p));
-          setProducts(updatedProducts);
-          syncSnapshotToGoogleSheets(updatedProducts);
+        const ops = [
+          {
+            type: "set",
+            ref: db.collection("stores").doc(auth.store).collection("settings").doc("config"),
+            data: { locations: updatedLocations },
+            options: { merge: true },
+          },
+          ...productsToUpdate.map((p) => ({
+            type: "update",
+            ref: db.collection("stores").doc(auth.store).collection("products").doc(p.id),
+            data: { location: newLoc },
+          })),
+        ];
+        const { successOps, failedOps } = await commitOperationsInChunks(db, ops, 400);
+        if (failedOps > 0) {
+          showToast(t('toastBatchResult', { success: successOps, failed: failedOps }), "error");
+        } else {
+          setLocations(updatedLocations);
+          if (productsToUpdate.length > 0) {
+            const updatedProducts = products.map((p) => (p.location === locToEdit ? { ...p, location: newLoc } : p));
+            setProducts(updatedProducts);
+            syncSnapshotToGoogleSheets(updatedProducts);
+          }
+          setEditingLocationIndex(null);
+          showToast(t('toastLocUpdated'), "success");
         }
       }
-      setEditingLocationIndex(null);
-      showToast(t('toastLocUpdated'), "success");
     } catch (err) {
-      showToast(t('toastLocUpdateError'), "error");
+      showToast(`${t('toastLocUpdateError')}: ${err?.message || err}`, "error");
+    }
+  };
+
+  const executeSaveProduct = async (dataToSave, { forceOverwriteQty = false } = {}) => {
+    let updatedProducts = [...products];
+    const incomingKey = buildMergeKey(dataToSave);
+    const normBarcode = normalizeBarcode(dataToSave.barcode);
+
+    const sameBarcodeDifferentName = !editingId && normBarcode
+      ? products.find((p) => normalizeBarcode(p.barcode) === normBarcode && String(p.name || "").trim() !== dataToSave.name)
+      : null;
+
+    let toastMsg = editingId ? t('toastEditSuccess') : t('toastAddSuccess');
+    let toastType = "success";
+
+    try {
+      if (useLocalMode) {
+        if (editingId) {
+          updatedProducts = updatedProducts.map((p) => p.id === editingId ? { ...dataToSave, id: editingId } : p);
+        } else {
+          const existingIdx = updatedProducts.findIndex(
+            (p) => buildMergeKey(p) === incomingKey && String(p.name || "").trim() === dataToSave.name
+          );
+          if (existingIdx >= 0) {
+            const target = updatedProducts[existingIdx];
+            const mergedQty = (Number(target.quantity) || 0) + dataToSave.quantity;
+            const earlierReceive = pickEarlierDate(target.receiveDate, dataToSave.receiveDate);
+            const reminderChanged =
+              Number(target.reminderDays) !== dataToSave.reminderDays ||
+              Boolean(target.hasSecondReminder) !== Boolean(dataToSave.hasSecondReminder) ||
+              (dataToSave.hasSecondReminder && Number(target.reminderDays2) !== dataToSave.reminderDays2);
+
+            updatedProducts[existingIdx] = {
+              ...target,
+              quantity: mergedQty,
+              isSoldOut: mergedQty <= 0,
+              receiveDate: earlierReceive,
+              reminderDays: dataToSave.reminderDays,
+              hasSecondReminder: dataToSave.hasSecondReminder,
+              reminderDays2: dataToSave.reminderDays2,
+              updatedAt: dataToSave.updatedAt,
+              lastUpdatedBy: dataToSave.lastUpdatedBy,
+            };
+            toastMsg = reminderChanged
+              ? t('toastMergeReminderUpdated', { qty: mergedQty })
+              : t('toastMergeSuccess', { qty: mergedQty });
+          } else {
+            updatedProducts.push({ ...dataToSave, id: Date.now().toString() });
+            if (sameBarcodeDifferentName) {
+              toastMsg = t('toastNameMismatchWarning', { existingName: sameBarcodeDifferentName.name });
+              toastType = "warning";
+            }
+          }
+        }
+        setProducts(updatedProducts);
+        localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
+        syncSnapshotToGoogleSheets(updatedProducts);
+      } else if (db && auth.store) {
+        const productsCol = db.collection("stores").doc(auth.store).collection("products");
+
+        if (editingId) {
+          const docRef = productsCol.doc(editingId);
+          const txResult = await db.runTransaction(async (tx) => {
+            const snap = await tx.get(docRef);
+            if (!snap.exists) {
+              return { notFound: true };
+            }
+            const serverQty = Number(snap.data().quantity) || 0;
+            if (!forceOverwriteQty && editingOriginalQty !== null && serverQty !== editingOriginalQty) {
+              return { conflict: true, serverQty };
+            }
+            tx.update(docRef, dataToSave);
+            return { ok: true };
+          });
+
+          if (txResult.notFound) {
+            return showToast(t('toastOpFailed', { reason: "資料已不存在" }), "error");
+          }
+          if (txResult.conflict) {
+            confirmAction(
+              t('confirmQtyConflict', {
+                serverQty: txResult.serverQty,
+                originalQty: editingOriginalQty,
+                newQty: dataToSave.quantity,
+              }),
+              () => {
+                setEditingOriginalQty(txResult.serverQty);
+                executeSaveProduct(dataToSave, { forceOverwriteQty: true });
+              }
+            );
+            return;
+          }
+          updatedProducts = updatedProducts.map((p) => p.id === editingId ? { ...dataToSave, id: editingId } : p);
+        } else {
+          const existingIdx = products.findIndex(
+            (p) => buildMergeKey(p) === incomingKey && String(p.name || "").trim() === dataToSave.name
+          );
+          if (existingIdx >= 0) {
+            const target = products[existingIdx];
+            const targetRef = productsCol.doc(target.id);
+            const txResult = await db.runTransaction(async (tx) => {
+              const snap = await tx.get(targetRef);
+              if (!snap.exists) {
+                tx.set(targetRef, dataToSave);
+                return { mergedQty: dataToSave.quantity, reminderChanged: false, earlierReceive: dataToSave.receiveDate };
+              }
+              const latest = snap.data();
+              const mergedQty = (Number(latest.quantity) || 0) + dataToSave.quantity;
+              const earlierReceive = pickEarlierDate(latest.receiveDate, dataToSave.receiveDate);
+              const reminderChanged =
+                Number(latest.reminderDays) !== dataToSave.reminderDays ||
+                Boolean(latest.hasSecondReminder) !== Boolean(dataToSave.hasSecondReminder) ||
+                (dataToSave.hasSecondReminder && Number(latest.reminderDays2) !== dataToSave.reminderDays2);
+
+              tx.update(targetRef, {
+                quantity: mergedQty,
+                isSoldOut: mergedQty <= 0,
+                receiveDate: earlierReceive,
+                reminderDays: dataToSave.reminderDays,
+                hasSecondReminder: dataToSave.hasSecondReminder,
+                reminderDays2: dataToSave.reminderDays2,
+                updatedAt: dataToSave.updatedAt,
+                lastUpdatedBy: dataToSave.lastUpdatedBy,
+              });
+              return { mergedQty, reminderChanged, earlierReceive };
+            });
+
+            updatedProducts[existingIdx] = {
+              ...target,
+              quantity: txResult.mergedQty,
+              isSoldOut: txResult.mergedQty <= 0,
+              receiveDate: txResult.earlierReceive,
+              reminderDays: dataToSave.reminderDays,
+              hasSecondReminder: dataToSave.hasSecondReminder,
+              reminderDays2: dataToSave.reminderDays2,
+              updatedAt: dataToSave.updatedAt,
+              lastUpdatedBy: dataToSave.lastUpdatedBy,
+            };
+            toastMsg = txResult.reminderChanged
+              ? t('toastMergeReminderUpdated', { qty: txResult.mergedQty })
+              : t('toastMergeSuccess', { qty: txResult.mergedQty });
+          } else {
+            const newRef = productsCol.doc();
+            await newRef.set(dataToSave);
+            updatedProducts.push({ ...dataToSave, id: newRef.id });
+            if (sameBarcodeDifferentName) {
+              toastMsg = t('toastNameMismatchWarning', { existingName: sameBarcodeDifferentName.name });
+              toastType = "warning";
+            }
+          }
+        }
+
+        if (dataToSave.barcode && !sameBarcodeDifferentName) {
+          await db.collection("master_products").doc(dataToSave.barcode.replace(/\//g, "_")).set(
+            {
+              name: dataToSave.name,
+              category: dataToSave.category,
+              reminderDays: dataToSave.reminderDays,
+              hasSecondReminder: dataToSave.hasSecondReminder,
+              reminderDays2: dataToSave.reminderDays2,
+              updatedAt: dataToSave.updatedAt,
+            },
+            { merge: true }
+          );
+        }
+        syncSnapshotToGoogleSheets(updatedProducts);
+      }
+
+      showToast(toastMsg, toastType);
+      closeModal();
+    } catch (err) {
+      showToast(t('toastOpFailed', { reason: err?.message || String(err) }), "error");
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const currentUserStr = getCurrentUserString();
+    const trimmedName = String(formData.name || "").trim();
+    const trimmedBarcode = String(formData.barcode || "").trim();
+    const receiveDate = String(formData.receiveDate || "").trim();
+    const expiryDate = String(formData.expiryDate || "").trim();
+    const qtyNum = Number(formData.quantity);
+    const rDays1 = Number(formData.reminderDays);
+    const rDays2 = Number(formData.reminderDays2);
 
+    if (!trimmedName) return showToast(t('toastValidationNameEmpty'), "error");
+    if (!isValidDateString(receiveDate)) return showToast(t('toastValidationReceiveInvalid'), "error");
+    if (!isValidDateString(expiryDate)) return showToast(t('toastValidationExpiryInvalid'), "error");
+    if (expiryDate < receiveDate) return showToast(t('toastValidationExpiryBeforeReceive'), "error");
+
+    if (formData.quantity === "" || !Number.isInteger(qtyNum) || qtyNum < 0) {
+      return showToast(t('toastValidationQtyInvalid'), "error");
+    }
+    if (!editingId && qtyNum <= 0) {
+      return showToast(t('toastValidationQtyPositive'), "error");
+    }
+
+    if (formData.reminderDays === "" || !Number.isInteger(rDays1) || rDays1 < 0 || rDays1 > 365) {
+      return showToast(t('toastValidationReminderRange'), "error");
+    }
+    if (formData.hasSecondReminder) {
+      if (formData.reminderDays2 === "" || !Number.isInteger(rDays2) || rDays2 < 0 || rDays2 > 365 || rDays2 >= rDays1) {
+        return showToast(t('toastValidationReminder2Invalid'), "error");
+      }
+    }
+
+    if (locations.length > 0 && !String(formData.location || "").trim()) {
+      return showToast(t('toastValidationLocationRequired'), "error");
+    }
+
+    const currentUserStr = getCurrentUserString();
     const isLocationChanged = editingId
       ? formData.location !== products.find(p => p.id === editingId)?.location
       : true;
 
     const dataToSave = {
       ...formData,
-      name: formData.name.trim(), barcode: String(formData.barcode).trim(), quantity: Number(formData.quantity),
-      reminderDays: Number(formData.reminderDays), reminderDays2: Number(formData.reminderDays2),
+      name: trimmedName,
+      barcode: trimmedBarcode,
+      category: normalizeCategory(formData.category),
+      location: String(formData.location || "").trim(),
+      receiveDate,
+      expiryDate,
+      quantity: qtyNum,
+      isSoldOut: qtyNum <= 0,
+      reminderDays: rDays1,
+      hasSecondReminder: Boolean(formData.hasSecondReminder),
+      reminderDays2: formData.hasSecondReminder ? rDays2 : rDays2,
       updatedAt: new Date().toISOString(),
-      locationUpdatedAt: isLocationChanged ? new Date().toISOString() : (products.find(p => p.id === editingId)?.locationUpdatedAt || new Date().toISOString()),
+      locationUpdatedAt: isLocationChanged
+        ? new Date().toISOString()
+        : (products.find(p => p.id === editingId)?.locationUpdatedAt || new Date().toISOString()),
       lastUpdatedBy: currentUserStr,
     };
 
-    if (dataToSave.quantity <= 0) dataToSave.isSoldOut = true;
-    else dataToSave.isSoldOut = false;
-
-    let updatedProducts = [...products];
-
-    if (useLocalMode) {
-      if (editingId) {
-        updatedProducts = updatedProducts.map((p) => p.id === editingId ? { ...dataToSave, id: editingId } : p);
+    const runWithExpiredCheck = () => {
+      if (expiryDate < getTodayStr()) {
+        confirmAction(t('confirmExpiredProduct', { date: expiryDate }), () => {
+          executeSaveProduct(dataToSave);
+        });
       } else {
-        const existingIdx = updatedProducts.findIndex(
-          (p) => String(p.barcode).toLowerCase() === String(dataToSave.barcode).toLowerCase() && p.name === dataToSave.name && p.expiryDate === dataToSave.expiryDate && p.location === dataToSave.location && p.receiveDate === dataToSave.receiveDate 
-        );
-        if (existingIdx >= 0) {
-          updatedProducts[existingIdx].quantity += dataToSave.quantity;
-          updatedProducts[existingIdx].isSoldOut = false;
-          updatedProducts[existingIdx].updatedAt = dataToSave.updatedAt;
-          updatedProducts[existingIdx].lastUpdatedBy = dataToSave.lastUpdatedBy;
-        } else {
-          updatedProducts.push({ ...dataToSave, id: Date.now().toString() });
-        }
+        executeSaveProduct(dataToSave);
       }
-      setProducts(updatedProducts);
-      localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
-      syncSnapshotToGoogleSheets(updatedProducts);
-    } else if (db && auth.store) {
-      const batch = db.batch();
-      if (editingId) {
-        batch.update(db.collection("stores").doc(auth.store).collection("products").doc(editingId), dataToSave);
-        updatedProducts = updatedProducts.map((p) => p.id === editingId ? { ...dataToSave, id: editingId } : p);
-      } else {
-        const existingIdx = products.findIndex(
-          (p) => String(p.barcode).toLowerCase() === String(dataToSave.barcode).toLowerCase() && p.name === dataToSave.name && p.expiryDate === dataToSave.expiryDate && p.location === dataToSave.location && p.receiveDate === dataToSave.receiveDate 
-        );
-        if (existingIdx >= 0) {
-          const newQty = products[existingIdx].quantity + dataToSave.quantity;
-          batch.update(db.collection("stores").doc(auth.store).collection("products").doc(products[existingIdx].id), { quantity: newQty, isSoldOut: false, updatedAt: dataToSave.updatedAt, lastUpdatedBy: dataToSave.lastUpdatedBy });
-          updatedProducts[existingIdx] = { ...updatedProducts[existingIdx], quantity: newQty, isSoldOut: false, updatedAt: dataToSave.updatedAt, lastUpdatedBy: dataToSave.lastUpdatedBy };
-        } else {
-          const newRef = db.collection("stores").doc(auth.store).collection("products").doc();
-          batch.set(newRef, dataToSave);
-          updatedProducts.push({ ...dataToSave, id: newRef.id });
-        }
-      }
-      if (dataToSave.barcode) {
-        batch.set(
-          db.collection("master_products").doc(dataToSave.barcode.replace(/\//g, "_")),
-          { name: dataToSave.name, category: dataToSave.category, reminderDays: dataToSave.reminderDays, hasSecondReminder: dataToSave.hasSecondReminder, reminderDays2: dataToSave.reminderDays2, updatedAt: dataToSave.updatedAt },
-          { merge: true }
-        );
-      }
-      await batch.commit();
-      syncSnapshotToGoogleSheets(updatedProducts);
+    };
+
+    if (editingId && qtyNum === 0) {
+      confirmAction(t('confirmEditZeroSoldOut'), runWithExpiredCheck);
+    } else {
+      runWithExpiredCheck();
     }
-    showToast(editingId ? t('toastEditSuccess') : t('toastAddSuccess'), "success");
-    closeModal();
   };
 
   const handleSplitSubmit = async (e) => {
@@ -893,153 +1254,271 @@ export default function ExpiryManager() {
     if (!source) return;
 
     const moveQty = Number(splitData.qty);
-    if (isNaN(moveQty) || moveQty <= 0 || moveQty >= source.quantity) return showToast(t('toastSplitQtyError'), "error");
+    if (!Number.isInteger(moveQty) || moveQty <= 0 || moveQty >= source.quantity) return showToast(t('toastSplitQtyError'), "error");
     if (!splitData.location) return showToast(t('toastSplitLocError'), "error");
     if (splitData.location === source.location) return showToast(t('toastSplitSameLocError'), "error");
 
     const currentUserStr = getCurrentUserString();
     const nowStr = new Date().toISOString();
+    const destMergeKey = buildMergeKey({
+      barcode: source.barcode,
+      expiryDate: source.expiryDate,
+      location: splitData.location,
+      category: source.category,
+    });
 
-    const updatedSource = { ...source, quantity: source.quantity - moveQty, updatedAt: nowStr, lastUpdatedBy: currentUserStr };
-    let updatedProducts = products.map((p) => p.id === source.id ? updatedSource : p);
-
-    const existingDestIdx = updatedProducts.findIndex(
-      (p) => String(p.barcode).toLowerCase() === String(source.barcode).toLowerCase() && p.name === source.name && p.expiryDate === source.expiryDate && p.location === splitData.location && p.receiveDate === source.receiveDate 
+    const existingDestIdx = products.findIndex(
+      (p) => buildMergeKey(p) === destMergeKey && String(p.name || "").trim() === String(source.name || "").trim()
     );
 
-    let destIdToUpdate = null;
-    let newDestProductData = null;
-    let newDestProductWithId = null;
-    let newDestQty = moveQty;
-
-    if (existingDestIdx >= 0) {
-      destIdToUpdate = updatedProducts[existingDestIdx].id;
-      newDestQty = updatedProducts[existingDestIdx].quantity + moveQty;
-      updatedProducts[existingDestIdx] = { ...updatedProducts[existingDestIdx], quantity: newDestQty, isSoldOut: false, updatedAt: nowStr, lastUpdatedBy: currentUserStr };
-    } else {
-      newDestProductData = { ...source };
-      delete newDestProductData.id; 
-      newDestProductData.quantity = moveQty;
-      newDestProductData.location = splitData.location;
-      newDestProductData.updatedAt = nowStr;
-      newDestProductData.locationUpdatedAt = nowStr; 
-      newDestProductData.lastUpdatedBy = currentUserStr;
-      let generatedId = useLocalMode ? Date.now().toString() + Math.random().toString(36).substr(2, 5) : db.collection("stores").doc().id;
-      newDestProductWithId = { ...newDestProductData, id: generatedId };
-      updatedProducts.push(newDestProductWithId);
-    }
-
     if (useLocalMode) {
+      const updatedSource = { ...source, quantity: source.quantity - moveQty, isSoldOut: source.quantity - moveQty <= 0, updatedAt: nowStr, lastUpdatedBy: currentUserStr };
+      let updatedProducts = products.map((p) => p.id === source.id ? updatedSource : p);
+      if (existingDestIdx >= 0) {
+        const dest = updatedProducts[existingDestIdx];
+        const newDestQty = (Number(dest.quantity) || 0) + moveQty;
+        updatedProducts[existingDestIdx] = {
+          ...dest,
+          quantity: newDestQty,
+          isSoldOut: false,
+          receiveDate: pickEarlierDate(dest.receiveDate, source.receiveDate),
+          updatedAt: nowStr,
+          lastUpdatedBy: currentUserStr,
+        };
+      } else {
+        const newDestProductData = { ...source };
+        delete newDestProductData.id;
+        newDestProductData.quantity = moveQty;
+        newDestProductData.isSoldOut = false;
+        newDestProductData.location = splitData.location;
+        newDestProductData.updatedAt = nowStr;
+        newDestProductData.locationUpdatedAt = nowStr;
+        newDestProductData.lastUpdatedBy = currentUserStr;
+        updatedProducts.push({ ...newDestProductData, id: Date.now().toString() + Math.random().toString(36).substr(2, 5) });
+      }
       setProducts(updatedProducts);
       localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
       syncSnapshotToGoogleSheets(updatedProducts);
+      showToast(t('toastSplitSuccess'), "success");
+      setIsSplitModalOpen(false);
     } else if (db && auth.store) {
-      const batch = db.batch();
-      batch.update(db.collection("stores").doc(auth.store).collection("products").doc(source.id), { quantity: updatedSource.quantity, updatedAt: nowStr, lastUpdatedBy: currentUserStr });
-      if (destIdToUpdate) {
-        batch.update(db.collection("stores").doc(auth.store).collection("products").doc(destIdToUpdate), { quantity: newDestQty, isSoldOut: false, updatedAt: nowStr, lastUpdatedBy: currentUserStr });
-      } else if (newDestProductData) {
-        batch.set(db.collection("stores").doc(auth.store).collection("products").doc(newDestProductWithId.id), newDestProductData);
+      try {
+        const productsCol = db.collection("stores").doc(auth.store).collection("products");
+        const sourceRef = productsCol.doc(source.id);
+        const destDocId = existingDestIdx >= 0
+          ? products[existingDestIdx].id
+          : buildDeterministicDocId(destMergeKey, source.name);
+        const destRef = productsCol.doc(destDocId);
+
+        const txResult = await db.runTransaction(async (tx) => {
+          const sourceSnap = await tx.get(sourceRef);
+          if (!sourceSnap.exists) {
+            return { error: "NOT_FOUND" };
+          }
+          const latestSourceQty = Number(sourceSnap.data().quantity) || 0;
+          if (latestSourceQty <= moveQty) {
+            return { error: "INSUFFICIENT", latestQty: latestSourceQty };
+          }
+
+          const destSnap = await tx.get(destRef);
+
+          const nextSourceQty = latestSourceQty - moveQty;
+          tx.update(sourceRef, {
+            quantity: nextSourceQty,
+            isSoldOut: nextSourceQty <= 0,
+            updatedAt: nowStr,
+            lastUpdatedBy: currentUserStr,
+          });
+
+          if (destSnap.exists) {
+            const latestDest = destSnap.data();
+            const nextDestQty = (Number(latestDest.quantity) || 0) + moveQty;
+            tx.update(destRef, {
+              quantity: nextDestQty,
+              isSoldOut: false,
+              receiveDate: pickEarlierDate(latestDest.receiveDate, source.receiveDate),
+              updatedAt: nowStr,
+              lastUpdatedBy: currentUserStr,
+            });
+          } else {
+            const newDestProductData = { ...source };
+            delete newDestProductData.id;
+            newDestProductData.quantity = moveQty;
+            newDestProductData.isSoldOut = false;
+            newDestProductData.location = splitData.location;
+            newDestProductData.updatedAt = nowStr;
+            newDestProductData.locationUpdatedAt = nowStr;
+            newDestProductData.lastUpdatedBy = currentUserStr;
+            tx.set(destRef, newDestProductData);
+          }
+          return { ok: true };
+        });
+
+        if (txResult.error === "INSUFFICIENT") {
+          return showToast(t('toastSplitInsufficientQty', { qty: txResult.latestQty }), "error");
+        }
+        if (txResult.error === "NOT_FOUND") {
+          return showToast(t('toastOpFailed', { reason: "來源資料不存在" }), "error");
+        }
+
+        showToast(t('toastSplitSuccess'), "success");
+        setIsSplitModalOpen(false);
+      } catch (err) {
+        showToast(t('toastOpFailed', { reason: err?.message || String(err) }), "error");
       }
-      await batch.commit();
-      setProducts(updatedProducts);
-      syncSnapshotToGoogleSheets(updatedProducts);
     }
-    showToast(t('toastSplitSuccess'), "success");
-    setIsSplitModalOpen(false);
   };
 
   const handleQuantityMinus = async (product) => {
-    const currentQty = Number(product.quantity);
-    if (isNaN(currentQty) || currentQty <= 1) return handleMarkSoldOut(product);
-
     const currentUserStr = getCurrentUserString();
-    const updatedProduct = { ...product, quantity: currentQty - 1, updatedAt: new Date().toISOString(), lastUpdatedBy: currentUserStr };
-    let newProductsList = products.map((p) => p.id === product.id ? updatedProduct : p);
+    const nowStr = new Date().toISOString();
 
     if (useLocalMode) {
+      const currentQty = Number(product.quantity) || 0;
+      const nextQty = Math.max(0, currentQty - 1);
+      const nextSoldOut = nextQty === 0;
+      const updatedProduct = { ...product, quantity: nextQty, isSoldOut: nextSoldOut, updatedAt: nowStr, lastUpdatedBy: currentUserStr };
+      const newProductsList = products.map((p) => p.id === product.id ? updatedProduct : p);
       setProducts(newProductsList);
       localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(newProductsList));
       syncSnapshotToGoogleSheets(newProductsList);
-    } else if (db) {
-      await db.collection("stores").doc(auth.store).collection("products").doc(product.id).update({ quantity: currentQty - 1, updatedAt: updatedProduct.updatedAt, lastUpdatedBy: updatedProduct.lastUpdatedBy });
-      syncSnapshotToGoogleSheets(newProductsList);
+      if (nextSoldOut) showToast(t('toastMarkSoldOut', { name: product.name }), "success");
+    } else if (db && auth.store) {
+      try {
+        const docRef = db.collection("stores").doc(auth.store).collection("products").doc(product.id);
+        const txResult = await db.runTransaction(async (tx) => {
+          const snap = await tx.get(docRef);
+          if (!snap.exists) return null;
+          const latestQty = Number(snap.data().quantity) || 0;
+          const nextQty = Math.max(0, latestQty - 1);
+          const nextSoldOut = nextQty === 0;
+          tx.update(docRef, {
+            quantity: nextQty,
+            isSoldOut: nextSoldOut,
+            updatedAt: nowStr,
+            lastUpdatedBy: currentUserStr,
+          });
+          return { nextQty, nextSoldOut };
+        });
+        if (txResult && txResult.nextSoldOut) {
+          showToast(t('toastMarkSoldOut', { name: product.name }), "success");
+        }
+      } catch (err) {
+        showToast(t('toastOpFailed', { reason: err?.message || String(err) }), "error");
+      }
     }
   };
 
   const handleMarkSoldOut = async (product) => {
     const currentUserStr = getCurrentUserString();
-    const updatedProduct = { ...product, isSoldOut: true, updatedAt: new Date().toISOString(), lastUpdatedBy: currentUserStr };
-    let newProductsList = products.map((p) => p.id === product.id ? updatedProduct : p);
+    const nowStr = new Date().toISOString();
 
     if (useLocalMode) {
+      const updatedProduct = { ...product, quantity: 0, isSoldOut: true, updatedAt: nowStr, lastUpdatedBy: currentUserStr };
+      const newProductsList = products.map((p) => p.id === product.id ? updatedProduct : p);
       setProducts(newProductsList);
       localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(newProductsList));
       syncSnapshotToGoogleSheets(newProductsList);
-    } else if (db) {
-      await db.collection("stores").doc(auth.store).collection("products").doc(product.id).update({ isSoldOut: true, updatedAt: updatedProduct.updatedAt, lastUpdatedBy: updatedProduct.lastUpdatedBy });
-      syncSnapshotToGoogleSheets(newProductsList);
+      showToast(t('toastMarkSoldOut', { name: product.name }), "success");
+    } else if (db && auth.store) {
+      try {
+        const docRef = db.collection("stores").doc(auth.store).collection("products").doc(product.id);
+        await db.runTransaction(async (tx) => {
+          const snap = await tx.get(docRef);
+          if (!snap.exists) return;
+          tx.update(docRef, {
+            quantity: 0,
+            isSoldOut: true,
+            updatedAt: nowStr,
+            lastUpdatedBy: currentUserStr,
+          });
+        });
+        showToast(t('toastMarkSoldOut', { name: product.name }), "success");
+      } catch (err) {
+        showToast(t('toastOpFailed', { reason: err?.message || String(err) }), "error");
+      }
     }
-    showToast(t('toastMarkSoldOut', {name: product.name}), "success");
   };
 
   const handleDelete = (id) => {
     if (auth.role !== "admin") return showToast(t('toastNoPermission'), "error");
     confirmAction(t('deleteConfirm'), async () => {
-      let updatedProducts = products.filter((p) => p.id !== id);
-      if (useLocalMode) {
-        setProducts(updatedProducts);
-        localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
-      } else if (db) {
-        await db.collection("stores").doc(auth.store).collection("products").doc(id).delete();
+      try {
+        let updatedProducts = products.filter((p) => p.id !== id);
+        if (useLocalMode) {
+          setProducts(updatedProducts);
+          localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
+        } else if (db) {
+          await db.collection("stores").doc(auth.store).collection("products").doc(id).delete();
+        }
+        setSelectedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
+        syncSnapshotToGoogleSheets(updatedProducts);
+        showToast(t('toastDeleted'));
+      } catch (err) {
+        showToast(t('toastOpFailed', { reason: err?.message || String(err) }), "error");
       }
-      setSelectedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
-      syncSnapshotToGoogleSheets(updatedProducts);
-      showToast(t('toastDeleted'));
     });
   };
 
   const handleBulkDelete = () => {
     if (auth.role !== "admin") return showToast(t('toastNoPermission'), "error");
     if (selectedIds.size === 0) return;
-    confirmAction(t('bulkDeleteConfirm', {count: selectedIds.size}), async () => {
+    const idsToDelete = Array.from(selectedIds);
+    confirmAction(t('bulkDeleteConfirm', { count: idsToDelete.length }), async () => {
+      try {
         let updatedProducts = products.filter((p) => !selectedIds.has(p.id));
         if (useLocalMode) {
           setProducts(updatedProducts);
           localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
-        } else if (db) {
-          const batch = db.batch();
-          selectedIds.forEach((id) => { batch.delete(db.collection("stores").doc(auth.store).collection("products").doc(id)); });
-          await batch.commit();
+          setSelectedIds(new Set());
+          syncSnapshotToGoogleSheets(updatedProducts);
+          showToast(t('toastBulkDeleted', { count: idsToDelete.length }));
+        } else if (db && auth.store) {
+          const ops = idsToDelete.map((id) => ({
+            type: "delete",
+            ref: db.collection("stores").doc(auth.store).collection("products").doc(id),
+          }));
+          const { successOps, failedOps } = await commitOperationsInChunks(db, ops, 400);
+          setSelectedIds(new Set());
+          if (failedOps > 0) {
+            showToast(t('toastBatchResult', { success: successOps, failed: failedOps }), "error");
+          } else {
+            syncSnapshotToGoogleSheets(updatedProducts);
+            showToast(t('toastBulkDeleted', { count: successOps }));
+          }
         }
-        setSelectedIds(new Set());
-        syncSnapshotToGoogleSheets(updatedProducts);
-        showToast(t('toastBulkDeleted', {count: selectedIds.size}));
+      } catch (err) {
+        showToast(t('toastOpFailed', { reason: err?.message || String(err) }), "error");
       }
-    );
+    });
   };
 
   const formatExcelDate = (val) => {
-    if (!val) return "";
+    if (val === undefined || val === null || val === "") return "";
+    let result = "";
     if (val instanceof Date) {
       if (isNaN(val.getTime())) return "";
-      return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2,"0")}-${String(val.getDate()).padStart(2, "0")}`;
-    }
-    if (typeof val === "number") {
+      result = `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, "0")}-${String(val.getDate()).padStart(2, "0")}`;
+    } else if (typeof val === "number") {
       if (val > 10000000) {
         const strVal = String(val);
-        return `${strVal.substring(0, 4)}-${strVal.substring(4,6)}-${strVal.substring(6, 8)}`;
+        result = `${strVal.substring(0, 4)}-${strVal.substring(4, 6)}-${strVal.substring(6, 8)}`;
+      } else {
+        const date = new Date(Math.round((val - 25569) * 86400 * 1000));
+        date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
+        result = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
       }
-      const date = new Date(Math.round((val - 25569) * 86400 * 1000));
-      date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
-      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2,"0")}-${String(date.getDate()).padStart(2, "0")}`;
+    } else {
+      let str = String(val).trim().replace(/[/.]/g, "-").replace(/[\u4e00-\u9fa5]/g, "");
+      const match = str.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (match) {
+        result = `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
+      } else {
+        const match8 = str.match(/^(\d{4})(\d{2})(\d{2})$/);
+        if (match8) result = `${match8[1]}-${match8[2]}-${match8[3]}`;
+      }
     }
-    let str = String(val).trim().replace(/[/.]/g, "-").replace(/[\u4e00-\u9fa5]/g, "");
-    const match = str.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (match) return `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2,"0")}`;
-    const match8 = str.match(/^(\d{4})(\d{2})(\d{2})$/);
-    if (match8) return `${match8[1]}-${match8[2]}-${match8[3]}`;
-    return "";
+    return isValidDateString(result) ? result : "";
   };
 
   const handleExcelExport = () => {
@@ -1077,17 +1556,23 @@ export default function ExpiryManager() {
     let defaultReceiveDate = getTodayStr();
     const filenameMatch = file.name.match(/(\d{4}-\d{2}-\d{2})|(?:\D|^)(\d{4})(?:\D|$)/);
     if (filenameMatch) {
-      if (filenameMatch[1]) { 
-        defaultReceiveDate = filenameMatch[1]; 
-        showToast(t('toastDateAutoFill', {date: defaultReceiveDate}));
-      } 
-      else if (filenameMatch[2]) {
+      if (filenameMatch[1]) {
+        if (isValidDateString(filenameMatch[1])) {
+          defaultReceiveDate = filenameMatch[1];
+          showToast(t('toastDateAutoFill', { date: defaultReceiveDate }));
+        } else {
+          showToast(t('toastFilenameDateInvalid', { raw: filenameMatch[1], date: defaultReceiveDate }), "warning");
+        }
+      } else if (filenameMatch[2]) {
         const month = filenameMatch[2].substring(0, 2);
         const day = filenameMatch[2].substring(2, 4);
         const currentYear = new Date().getFullYear();
-        if (parseInt(month) >= 1 && parseInt(month) <= 12 && parseInt(day) >= 1 && parseInt(day) <= 31) {
-          defaultReceiveDate = `${currentYear}-${month}-${day}`;
-          showToast(t('toastDateAutoFill', {date: defaultReceiveDate}));
+        const candidateDate = `${currentYear}-${month}-${day}`;
+        if (isValidDateString(candidateDate)) {
+          defaultReceiveDate = candidateDate;
+          showToast(t('toastDateAutoFill', { date: defaultReceiveDate }));
+        } else {
+          showToast(t('toastFilenameDateInvalid', { raw: filenameMatch[2], date: defaultReceiveDate }), "warning");
         }
       }
     }
@@ -1100,114 +1585,305 @@ export default function ExpiryManager() {
         const ws = wb.Sheets[wb.SheetNames[0]];
         const data = window.XLSX.utils.sheet_to_json(ws);
 
-        const newProducts = [];
+        const aggregatedMap = new Map();
         let skippedCount = 0;
+        let blankLocationCount = 0;
+        const skipReasons = {};
+        const addSkipReason = (reason) => {
+          skippedCount++;
+          skipReasons[reason] = (skipReasons[reason] || 0) + 1;
+        };
         const currentUserStr = getCurrentUserString();
+        const nowStr = new Date().toISOString();
+        const masterCache = new Map();
+        let nameMismatchCount = 0;
 
         for (const row of data) {
-          let rawQuantity = row["數量(最小單位)"] || row["數量"] || row["庫存"] || row["Qty"] || 1;
-          let isSoldOut = false;
-          if (String(rawQuantity).trim() === "已賣完" || Number(rawQuantity) <= 0) {
-            isSoldOut = true;
-            rawQuantity = Number(rawQuantity) || 0;
-          } else {
-            rawQuantity = Number(rawQuantity);
-          }
-
-          const name = String(row["商品名稱"] || row["品名"] || row["名稱"] || "未命名").trim();
-          const rawBarcode = row["貨號"] || row["商品條碼"] || row["條碼"] || "";
-          const barcode = rawBarcode ? String(rawBarcode).trim() : name;
-
-          let category = "room_temp";
-          let rDays = 60, hasRem2 = false, rDays2 = 14;
-
-          if (String(row["溫層"] || row["分類"] || "").includes("冷凍")) category = "frozen";
-
-          const localMatch = products.find((p) => String(p.barcode).toLowerCase() === barcode.toLowerCase());
-          if (localMatch) {
-            category = localMatch.category;
-            rDays = localMatch.reminderDays || 60;
-            hasRem2 = localMatch.hasSecondReminder || false;
-            rDays2 = localMatch.reminderDays2 || 14;
-          } else if (!useLocalMode && db) {
-            const safeId = barcode.replace(/\//g, "_");
-            try {
-              const docSnap = await db.collection("master_products").doc(safeId).get();
-              if (docSnap.exists) {
-                const master = docSnap.data();
-                category = master.category || category;
-                rDays = master.reminderDays || 60;
-                hasRem2 = master.hasSecondReminder || false;
-                rDays2 = master.reminderDays2 || 14;
-              }
-            } catch (e) {}
+          const name = String(row["商品名稱"] || row["品名"] || row["名稱"] || "").trim();
+          if (!name) {
+            addSkipReason("名稱空白");
+            continue;
           }
 
           const expiryRaw = row["有效期限"] || row["到期日"] || row["到期日期"] || row["效期"];
           const parsedExpiry = formatExcelDate(expiryRaw);
+          if (!parsedExpiry) {
+            addSkipReason("效期無效");
+            continue;
+          }
 
-          if (!name || !parsedExpiry) { skippedCount++; continue; }
+          const receiveRaw = row["進貨日"] || row["進貨日期"];
+          let parsedReceive = defaultReceiveDate;
+          if (receiveRaw !== undefined && receiveRaw !== null && String(receiveRaw).trim() !== "") {
+            parsedReceive = formatExcelDate(receiveRaw);
+            if (!parsedReceive) {
+              addSkipReason("進貨日無效");
+              continue;
+            }
+          }
+          if (parsedExpiry < parsedReceive) {
+            addSkipReason("效期早於進貨日");
+            continue;
+          }
 
-          newProducts.push({
-            id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
-            barcode: barcode,
-            name: name,
-            category: category,
-            location: String(row["存放地點"] || row["地點"] || row["儲位"] || ""),
-            receiveDate: formatExcelDate(row["進貨日"] || row["進貨日期"]) || defaultReceiveDate,
-            expiryDate: parsedExpiry,
-            quantity: rawQuantity,
-            isSoldOut: isSoldOut,
-            reminderDays: Number(row["提醒天數"] || rDays),
-            hasSecondReminder: hasRem2,
-            reminderDays2: rDays2,
-            updatedAt: new Date().toISOString(),
-            locationUpdatedAt: new Date().toISOString(),
-            lastUpdatedBy: currentUserStr,
-          });
+          const rawQtyVal =
+            row["數量(最小單位)"] !== undefined ? row["數量(最小單位)"]
+              : row["數量"] !== undefined ? row["數量"]
+              : row["庫存"] !== undefined ? row["庫存"]
+              : row["Qty"] !== undefined ? row["Qty"]
+              : undefined;
+
+          let parsedQty = 1;
+          let isSoldOut = false;
+          if (rawQtyVal === undefined || rawQtyVal === null || String(rawQtyVal).trim() === "") {
+            parsedQty = 1;
+          } else if (String(rawQtyVal).trim() === "已賣完") {
+            parsedQty = 0;
+            isSoldOut = true;
+          } else {
+            const numQty = Number(rawQtyVal);
+            if (!Number.isInteger(numQty) || numQty < 0) {
+              addSkipReason("數量無效");
+              continue;
+            }
+            parsedQty = numQty;
+            isSoldOut = parsedQty === 0;
+          }
+
+          const rawBarcode = row["貨號"] || row["商品條碼"] || row["條碼"] || "";
+          const barcode = rawBarcode ? String(rawBarcode).trim() : name;
+          const normBarcode = normalizeBarcode(barcode);
+
+          let category = "room_temp";
+          let rDays = 60, hasRem2 = false, rDays2 = 14;
+          const rawCategoryStr = String(row["溫層"] || row["分類"] || "");
+          if (rawCategoryStr.includes("冷凍")) category = "frozen";
+
+          const localMatch = products.find((p) => normalizeBarcode(p.barcode) === normBarcode);
+          if (localMatch) {
+            if (!rawCategoryStr) category = normalizeCategory(localMatch.category);
+            rDays = localMatch.reminderDays !== undefined ? Number(localMatch.reminderDays) : 60;
+            hasRem2 = Boolean(localMatch.hasSecondReminder);
+            rDays2 = localMatch.reminderDays2 !== undefined ? Number(localMatch.reminderDays2) : 14;
+            if (String(localMatch.name || "").trim() !== name) nameMismatchCount++;
+          } else if (!useLocalMode && db) {
+            if (!masterCache.has(normBarcode)) {
+              const safeId = barcode.replace(/\//g, "_");
+              try {
+                const docSnap = await db.collection("master_products").doc(safeId).get();
+                masterCache.set(normBarcode, docSnap.exists ? docSnap.data() : null);
+              } catch (err) {
+                masterCache.set(normBarcode, null);
+              }
+            }
+            const master = masterCache.get(normBarcode);
+            if (master) {
+              if (!rawCategoryStr) category = normalizeCategory(master.category);
+              rDays = master.reminderDays !== undefined ? Number(master.reminderDays) : 60;
+              hasRem2 = Boolean(master.hasSecondReminder);
+              rDays2 = master.reminderDays2 !== undefined ? Number(master.reminderDays2) : 14;
+              if (master.name && String(master.name).trim() !== name) nameMismatchCount++;
+            }
+          }
+
+          const rawReminderVal = row["提醒天數"];
+          let hasExplicitReminder = false;
+          if (rawReminderVal !== undefined && rawReminderVal !== null && String(rawReminderVal).trim() !== "") {
+            const numRem = Number(rawReminderVal);
+            if (!Number.isInteger(numRem) || numRem < 0 || numRem > 365) {
+              addSkipReason("提醒天數無效");
+              continue;
+            }
+            rDays = numRem;
+            hasExplicitReminder = true;
+          }
+
+          const location = String(row["存放地點"] || row["地點"] || row["儲位"] || "").trim();
+          if (!location) blankLocationCount++;
+
+          const mergeKey = buildMergeKey({ barcode, expiryDate: parsedExpiry, location, category });
+          const aggKey = `${mergeKey}|${name}`;
+
+          if (aggregatedMap.has(aggKey)) {
+            const agg = aggregatedMap.get(aggKey);
+            agg.quantity += parsedQty;
+            agg.isSoldOut = agg.quantity <= 0;
+            agg.receiveDate = pickEarlierDate(agg.receiveDate, parsedReceive);
+            if (hasExplicitReminder) {
+              agg.reminderDays = rDays;
+              agg._hasExplicitReminder = true;
+            }
+          } else {
+            aggregatedMap.set(aggKey, {
+              id: buildDeterministicDocId(mergeKey, name),
+              barcode,
+              name,
+              category,
+              location,
+              receiveDate: parsedReceive,
+              expiryDate: parsedExpiry,
+              quantity: parsedQty,
+              isSoldOut,
+              reminderDays: rDays,
+              hasSecondReminder: hasRem2,
+              reminderDays2: rDays2,
+              updatedAt: nowStr,
+              locationUpdatedAt: nowStr,
+              lastUpdatedBy: currentUserStr,
+              _mergeKey: mergeKey,
+              _hasExplicitReminder: hasExplicitReminder,
+            });
+          }
         }
 
         let updatedProducts = [...products];
-        const mergedExistingProducts = {};
+        const mergedExistingDeltas = {};
         const finalNewProducts = [];
+        let addedCount = 0;
+        let mergedCount = 0;
 
-        newProducts.forEach((newProd) => {
+        for (const aggItem of aggregatedMap.values()) {
+          const { _mergeKey, _hasExplicitReminder, ...cleanProd } = aggItem;
           const existingIdx = updatedProducts.findIndex(
-            (p) => String(p.barcode).toLowerCase() === String(newProd.barcode).toLowerCase() && p.name === newProd.name && p.expiryDate === newProd.expiryDate && p.location === newProd.location && p.receiveDate === newProd.receiveDate
+            (p) => buildMergeKey(p) === _mergeKey && String(p.name || "").trim() === cleanProd.name
           );
           if (existingIdx >= 0) {
-            const mergedQty = (Number(updatedProducts[existingIdx].quantity) || 0) + (Number(newProd.quantity) || 0);
-            updatedProducts[existingIdx].quantity = mergedQty;
-            updatedProducts[existingIdx].isSoldOut = mergedQty <= 0;
-            updatedProducts[existingIdx].updatedAt = new Date().toISOString();
-            updatedProducts[existingIdx].lastUpdatedBy = currentUserStr;
-            mergedExistingProducts[updatedProducts[existingIdx].id] = updatedProducts[existingIdx];
+            const target = updatedProducts[existingIdx];
+            const deltaQty = cleanProd.quantity;
+            const mergedQty = (Number(target.quantity) || 0) + deltaQty;
+            const earlierReceive = pickEarlierDate(target.receiveDate, cleanProd.receiveDate);
+            const nextReminderDays = _hasExplicitReminder ? cleanProd.reminderDays : target.reminderDays;
+            updatedProducts[existingIdx] = {
+              ...target,
+              quantity: mergedQty,
+              isSoldOut: deltaQty > 0 ? false : target.isSoldOut,
+              receiveDate: earlierReceive,
+              reminderDays: nextReminderDays,
+              updatedAt: nowStr,
+              lastUpdatedBy: currentUserStr,
+            };
+            mergedExistingDeltas[target.id] = {
+              deltaQty,
+              receiveDate: earlierReceive,
+              reminderDays: nextReminderDays,
+              updatedAt: nowStr,
+              lastUpdatedBy: currentUserStr,
+            };
+            mergedCount++;
           } else {
-            updatedProducts.push(newProd);
-            finalNewProducts.push(newProd);
+            updatedProducts.push(cleanProd);
+            finalNewProducts.push(cleanProd);
+            addedCount++;
           }
-        });
+        }
 
+        let failedWriteCount = 0;
+        let failedChunksList = [];
         if (useLocalMode) {
           setProducts(updatedProducts);
           localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
+          setFailedImportChunks(null);
+          syncSnapshotToGoogleSheets(updatedProducts);
         } else if (db && auth.store) {
-          const batch = db.batch();
-          for (const prod of finalNewProducts) batch.set(db.collection("stores").doc(auth.store).collection("products").doc(prod.id), prod);
-          for (const id in mergedExistingProducts) batch.update(db.collection("stores").doc(auth.store).collection("products").doc(id), { quantity: mergedExistingProducts[id].quantity, isSoldOut: mergedExistingProducts[id].isSoldOut, updatedAt: mergedExistingProducts[id].updatedAt, lastUpdatedBy: mergedExistingProducts[id].lastUpdatedBy });
-          await batch.commit();
+          const productsCol = db.collection("stores").doc(auth.store).collection("products");
+          const ops = [];
+          for (const prod of finalNewProducts) {
+            ops.push({ type: "set", ref: productsCol.doc(prod.id), data: prod });
+          }
+          for (const id in mergedExistingDeltas) {
+            const m = mergedExistingDeltas[id];
+            const updatePayload = {
+              quantity: window.firebase.firestore.FieldValue.increment(m.deltaQty),
+              receiveDate: m.receiveDate,
+              reminderDays: m.reminderDays,
+              updatedAt: m.updatedAt,
+              lastUpdatedBy: m.lastUpdatedBy,
+            };
+            if (m.deltaQty > 0) {
+              updatePayload.isSoldOut = false;
+            }
+            ops.push({
+              type: "update",
+              ref: productsCol.doc(id),
+              data: updatePayload,
+            });
+          }
+          const { failedOps, failedChunks } = await commitOperationsInChunks(db, ops, 400);
+          failedWriteCount = failedOps;
+          failedChunksList = failedChunks;
+          if (failedWriteCount === 0) {
+            setFailedImportChunks(null);
+            syncSnapshotToGoogleSheets(updatedProducts);
+          } else {
+            setFailedImportChunks({
+              chunks: failedChunksList,
+              updatedProductsSnapshot: updatedProducts,
+            });
+          }
         }
 
-        syncSnapshotToGoogleSheets(updatedProducts);
-        showToast(t('toastImportSuccess', {success: newProducts.length, skipped: skippedCount}), "success");
+        const skipDetail = Object.entries(skipReasons).map(([k, v]) => `${k}:${v}`).join("、");
+        let summaryMsg = failedWriteCount > 0
+          ? t('toastImportSummaryWithFail', { added: addedCount, merged: mergedCount, skipped: skippedCount, failed: failedWriteCount })
+          : t('toastImportSummary', { added: addedCount, merged: mergedCount, skipped: skippedCount });
+        if (skipDetail) summaryMsg += `（${skipDetail}）`;
+        if (blankLocationCount > 0) summaryMsg += `｜${t('importBlankLocationNotice', { count: blankLocationCount })}`;
+        if (nameMismatchCount > 0) summaryMsg += `｜注意：${nameMismatchCount} 筆條碼與既有商品名稱不同`;
+        showToast(summaryMsg, failedWriteCount > 0 ? "error" : "success");
       } catch (error) {
-        showToast(t('toastImportFail'), "error");
+        showToast(`${t('toastImportFail')}: ${error?.message || error}`, "error");
       } finally {
         setIsImporting(false);
         e.target.value = null;
       }
     };
     reader.readAsBinaryString(file);
+  };
+
+  const handleRetryFailedImportChunks = async () => {
+    if (!db || !failedImportChunks || failedImportChunks.chunks.length === 0) return;
+    setIsRetryingImport(true);
+    let successOps = 0;
+    let failedOps = 0;
+    const stillFailedChunks = [];
+
+    for (const chunkInfo of failedImportChunks.chunks) {
+      const batch = db.batch();
+      chunkInfo.ops.forEach((op) => {
+        if (op.type === "set") {
+          batch.set(op.ref, op.data, op.options || {});
+        } else if (op.type === "update") {
+          batch.update(op.ref, op.data);
+        } else if (op.type === "delete") {
+          batch.delete(op.ref);
+        }
+      });
+      try {
+        await batch.commit();
+        successOps += chunkInfo.ops.length;
+      } catch (err) {
+        failedOps += chunkInfo.ops.length;
+        stillFailedChunks.push({
+          ...chunkInfo,
+          error: err?.message || String(err),
+        });
+      }
+    }
+
+    if (stillFailedChunks.length === 0) {
+      if (failedImportChunks.updatedProductsSnapshot) {
+        syncSnapshotToGoogleSheets(failedImportChunks.updatedProductsSnapshot);
+      }
+      setFailedImportChunks(null);
+      showToast(t('toastRetryAllSuccess'), "success");
+    } else {
+      setFailedImportChunks({
+        ...failedImportChunks,
+        chunks: stillFailedChunks,
+      });
+      showToast(t('toastRetryPartialFail', { success: successOps, failed: failedOps }), "error");
+    }
+    setIsRetryingImport(false);
   };
 
   let filteredProducts = products.filter((p) => {
@@ -1231,6 +1907,7 @@ export default function ExpiryManager() {
       const st = getExpiryStatus(p.expiryDate, p.reminderDays, p.hasSecondReminder, p.reminderDays2);
       if (filterStatus === "warning" && st.status !== "danger" && st.status !== "warning") return false;
       if (filterStatus === "expired" && st.status !== "expired") return false;
+      if (filterStatus === "invalid" && st.status !== "invalid") return false;
     }
     return true;
   });
@@ -1239,19 +1916,28 @@ export default function ExpiryManager() {
   filteredProducts.forEach((p) => {
     const key = `${String(p.barcode).trim().toLowerCase()}_${String(p.name).trim()}`;
     if (!groups[key]) {
-      groups[key] = { key, name: p.name, barcode: p.barcode, category: p.category, totalQuantity: 0, earliestExpiry: null, earliestReceive: null, firstLocation: "", batches: [] };
+      groups[key] = { key, name: p.name, barcode: p.barcode, category: p.category, totalQuantity: 0, earliestExpiry: null, earliestReceive: null, firstLocation: "", hasInvalidDate: false, batches: [] };
     }
     if (!p.isSoldOut && p.quantity > 0) groups[key].totalQuantity += Number(p.quantity) || 0;
+    if (!isValidDateString(p.expiryDate)) groups[key].hasInvalidDate = true;
     groups[key].batches.push(p);
   });
 
   let displayList = Object.values(groups).map((g) => {
-    g.batches.sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+    g.batches.sort((a, b) => {
+      const aValid = isValidDateString(a.expiryDate);
+      const bValid = isValidDateString(b.expiryDate);
+      if (!aValid && bValid) return -1;
+      if (aValid && !bValid) return 1;
+      if (!aValid && !bValid) return 0;
+      return new Date(a.expiryDate) - new Date(b.expiryDate);
+    });
     if (g.batches.length > 0) {
-      g.earliestExpiry = new Date(g.batches[0].expiryDate).getTime();
+      const firstValid = g.batches.find((b) => isValidDateString(b.expiryDate));
+      g.earliestExpiry = firstValid ? new Date(firstValid.expiryDate).getTime() : Infinity;
       g.firstLocation = g.batches[0].location || "未指定";
       g.earliestReceive = Math.min(...g.batches.map(b => {
-          const tDate = new Date(b.receiveDate).getTime();
+          const tDate = isValidDateString(b.receiveDate) ? new Date(b.receiveDate).getTime() : Infinity;
           return isNaN(tDate) ? Infinity : tDate;
       }));
     } else {
@@ -1263,6 +1949,10 @@ export default function ExpiryManager() {
   });
 
   displayList.sort((a, b) => {
+    if (sortBy === "expiry") {
+      if (a.hasInvalidDate && !b.hasInvalidDate) return -1;
+      if (!a.hasInvalidDate && b.hasInvalidDate) return 1;
+    }
     let result = 0;
     if (sortBy === "expiry") result = (a.earliestExpiry || 0) - (b.earliestExpiry || 0);
     else if (sortBy === "quantity") result = a.totalQuantity - b.totalQuantity;
@@ -1289,6 +1979,7 @@ export default function ExpiryManager() {
 
   products.forEach((p) => {
     if (p.isSoldOut || p.quantity <= 0) return;
+    if (!isValidDateString(p.expiryDate)) return;
     const diff = Math.ceil((new Date(p.expiryDate) - new Date(getTodayStr())) / (1000 * 60 * 60 * 24));
 
     if (diff >= 0) {
@@ -1331,7 +2022,7 @@ export default function ExpiryManager() {
         d
       ).padStart(2, "0")}`;
       const dayProducts = products.filter(
-        (p) => p.expiryDate === dateStr && !p.isSoldOut && p.quantity > 0
+        (p) => isValidDateString(p.expiryDate) && p.expiryDate === dateStr && !p.isSoldOut && p.quantity > 0
       );
       const isSelected = selectedCalendarDay === dateStr;
 
@@ -1595,6 +2286,76 @@ export default function ExpiryManager() {
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-6">
+        {failedImportChunks && failedImportChunks.chunks.length > 0 && (
+          <div className="mb-4 p-4 rounded-2xl border-2 border-red-300 bg-red-50 text-red-800 shadow-sm">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <div className="text-xs font-black flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{t('importFailedBannerTitle')}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFailedImportChunks(null)}
+                className="text-xs font-bold text-red-500 hover:text-red-700 shrink-0"
+              >
+                {t('dismiss')}
+              </button>
+            </div>
+            <ul className="list-disc pl-5 text-xs space-y-1 mb-3 font-medium">
+              {failedImportChunks.chunks.map((c) => (
+                <li key={c.chunkIndex}>
+                  {t('importFailedChunkItem', {
+                    chunk: c.chunkIndex,
+                    start: c.startItem,
+                    end: c.endItem,
+                    reason: c.error,
+                  })}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={handleRetryFailedImportChunks}
+              disabled={isRetryingImport}
+              className="px-4 py-2 bg-red-600 text-white text-xs font-black rounded-xl hover:bg-red-700 disabled:opacity-50 flex items-center gap-1.5"
+            >
+              {isRetryingImport ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <RefreshCw className="w-4 h-4" />
+              )}
+              {isRetryingImport ? t('retryingFailedChunks') : t('retryFailedChunksBtn')}
+            </button>
+          </div>
+        )}
+        {(() => {
+          const invalidCount = products.filter(
+            (p) =>
+              !p.isSoldOut &&
+              p.quantity > 0 &&
+              getExpiryStatus(p.expiryDate, p.reminderDays, p.hasSecondReminder, p.reminderDays2).status === "invalid"
+          ).length;
+          return invalidCount > 0 ? (
+            <div
+              onClick={() => {
+                setFilterStatus("invalid");
+                setCurrentPage(1);
+              }}
+              className={`cursor-pointer transition p-2.5 mb-3 rounded-xl border-2 flex items-center justify-between shadow-sm ${
+                filterStatus === "invalid"
+                  ? "bg-purple-700 border-purple-700 text-white"
+                  : "bg-purple-50 border-purple-300 text-purple-800"
+              }`}
+            >
+              <span className="text-xs font-black flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4" /> {t('invalidDateCount')}
+              </span>
+              <span className="text-sm font-black">
+                {invalidCount} {lang === "zh" ? "筆" : ""}
+              </span>
+            </div>
+          ) : null;
+        })()}
         <div
           className={`grid ${
             auth.role === "admin" ? "grid-cols-4" : "grid-cols-3"
@@ -1993,11 +2754,13 @@ export default function ExpiryManager() {
                               className={`px-3 py-1.5 rounded-lg ${status.bg} ${status.color} font-black text-xs flex flex-col items-center justify-center min-w-[70px] shadow-sm`}
                             >
                               <span>{status.label}</span>
-                              <span>
-                                {status.status === "expired"
-                                  ? t('overDays', {days: status.days})
-                                  : t('leftDays', {days: status.days})}
-                              </span>
+                              {status.status !== "invalid" && (
+                                <span>
+                                  {status.status === "expired"
+                                    ? t('overDays', {days: status.days})
+                                    : t('leftDays', {days: status.days})}
+                                </span>
+                              )}
                             </div>
                           )}
                           {isActuallySoldOut && (
@@ -2690,7 +3453,8 @@ export default function ExpiryManager() {
                     <input
                       type="number"
                       name="reminderDays"
-                      min="1"
+                      min="0"
+                      max="365"
                       required
                       value={formData.reminderDays}
                       onChange={handleInputChange}
@@ -2714,7 +3478,8 @@ export default function ExpiryManager() {
                       <input
                         type="number"
                         name="reminderDays2"
-                        min="1"
+                        min="0"
+                        max="365"
                         required
                         value={formData.reminderDays2}
                         onChange={handleInputChange}
