@@ -192,6 +192,40 @@ const TRANSLATIONS = {
     toastRetryAllSuccess: "失敗段已全數重跑成功！",
     toastRetryPartialFail: "重跑完成：成功 {success} 筆，仍有 {failed} 筆失敗",
     dismiss: "關閉",
+    lastUpdatedLabel: "最後異動",
+    auditLogTitle: "異動紀錄",
+    auditLogSubtitle: "僅保留最近 45 天紀錄（預設顯示最近 7 天）",
+    auditDateStart: "起始日期",
+    auditDateEnd: "結束日期",
+    auditEmpPlaceholder: "員工編號...",
+    auditKeywordPlaceholder: "商品名稱或條碼...",
+    auditAllActions: "全部動作",
+    auditActionAdd: "新增",
+    auditActionMerge: "新增合併",
+    auditActionEdit: "編輯",
+    auditActionRestore: "復原售完",
+    auditActionQtyMinus: "數量-1",
+    auditActionMarkSoldOut: "標記售完",
+    auditActionSplit: "分貨",
+    auditActionDelete: "刪除",
+    auditActionBulkDelete: "批次刪除",
+    auditActionImport: "Excel匯入",
+    auditActionImportRetry: "匯入重跑",
+    auditActionLocationRename: "地點改名",
+    auditActionUserAdd: "新增人員",
+    auditActionUserDelete: "刪除人員",
+    auditSearchBtn: "查詢",
+    auditLoadMore: "載入更多",
+    auditNoRecords: "此條件下沒有異動紀錄",
+    auditDateClamped: "查詢範圍上限為 45 天，已自動調整起始日期",
+    auditWriteFailToast: "注意：異動紀錄寫入失敗（原操作已完成）",
+    auditColTime: "時間",
+    auditColActor: "員工",
+    auditColAction: "動作",
+    auditColProduct: "商品",
+    auditColExpiry: "效期",
+    auditColLocation: "地點",
+    auditColQty: "數量變化",
   },
   en: {
     appTitle: "Expiry Manager",
@@ -349,7 +383,41 @@ const TRANSLATIONS = {
     retryingFailedChunks: "Retrying...",
     toastRetryAllSuccess: "All failed chunks succeeded on retry!",
     toastRetryPartialFail: "Retry done: {success} succeeded, {failed} still failed",
-    dismiss: "Dismiss"
+    dismiss: "Dismiss",
+    lastUpdatedLabel: "Last Updated",
+    auditLogTitle: "Audit Logs",
+    auditLogSubtitle: "Retained for 45 days (default: last 7 days)",
+    auditDateStart: "Start Date",
+    auditDateEnd: "End Date",
+    auditEmpPlaceholder: "Employee ID...",
+    auditKeywordPlaceholder: "Product name or barcode...",
+    auditAllActions: "All Actions",
+    auditActionAdd: "Add",
+    auditActionMerge: "Add (Merged)",
+    auditActionEdit: "Edit",
+    auditActionRestore: "Restore Stock",
+    auditActionQtyMinus: "Qty -1",
+    auditActionMarkSoldOut: "Mark Sold Out",
+    auditActionSplit: "Split",
+    auditActionDelete: "Delete",
+    auditActionBulkDelete: "Bulk Delete",
+    auditActionImport: "Excel Import",
+    auditActionImportRetry: "Import Retry",
+    auditActionLocationRename: "Rename Location",
+    auditActionUserAdd: "Add User",
+    auditActionUserDelete: "Delete User",
+    auditSearchBtn: "Search",
+    auditLoadMore: "Load More",
+    auditNoRecords: "No audit logs found",
+    auditDateClamped: "Max query range is 45 days; start date adjusted",
+    auditWriteFailToast: "Notice: Audit log write failed (main action succeeded)",
+    auditColTime: "Time",
+    auditColActor: "Staff",
+    auditColAction: "Action",
+    auditColProduct: "Product",
+    auditColExpiry: "Expiry",
+    auditColLocation: "Location",
+    auditColQty: "Qty Change"
   }
 };
 
@@ -367,6 +435,47 @@ const loadScript = (src) => {
 const getTodayStr = () => {
   const today = new Date();
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+};
+
+const AUDIT_RETENTION_DAYS = 45;
+
+const getDateOffsetStr = (daysOffset) => {
+  const d = new Date();
+  d.setDate(d.getDate() + daysOffset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+const formatTaiwanDateTime = (value) => {
+  if (!value) return "";
+  let dateObj = null;
+  if (typeof value === "number") {
+    dateObj = new Date(value);
+  } else if (typeof value === "string") {
+    dateObj = new Date(value);
+  } else if (typeof value === "object" && typeof value.toDate === "function") {
+    dateObj = value.toDate();
+  } else if (value instanceof Date) {
+    dateObj = value;
+  }
+  if (!dateObj || isNaN(dateObj.getTime())) return "";
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Taipei",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).formatToParts(dateObj);
+    const map = {};
+    parts.forEach((p) => { map[p.type] = p.value; });
+    const hh = map.hour === "24" ? "00" : map.hour;
+    return `${map.year}-${map.month}-${map.day} ${hh}:${map.minute}`;
+  } catch (e) {
+    const tw = new Date(dateObj.getTime() + 8 * 60 * 60 * 1000);
+    return `${tw.getUTCFullYear()}-${String(tw.getUTCMonth() + 1).padStart(2, "0")}-${String(tw.getUTCDate()).padStart(2, "0")} ${String(tw.getUTCHours()).padStart(2, "0")}:${String(tw.getUTCMinutes()).padStart(2, "0")}`;
+  }
 };
 
 const isValidDateString = (dateStr) => {
@@ -563,6 +672,16 @@ export default function ExpiryManager() {
   const [failedImportChunks, setFailedImportChunks] = useState(null);
   const [isRetryingImport, setIsRetryingImport] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isAuditOpen, setIsAuditOpen] = useState(false);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditHasMore, setAuditHasMore] = useState(false);
+  const [auditLastDoc, setAuditLastDoc] = useState(null);
+  const [auditStartDate, setAuditStartDate] = useState(() => getDateOffsetStr(-7));
+  const [auditEndDate, setAuditEndDate] = useState(() => getTodayStr());
+  const [auditEmpFilter, setAuditEmpFilter] = useState("");
+  const [auditActionFilter, setAuditActionFilter] = useState("all");
+  const [auditKeyword, setAuditKeyword] = useState("");
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [scannerTarget, setScannerTarget] = useState("form");
   const scannerRef = useRef(null);
@@ -804,6 +923,170 @@ export default function ExpiryManager() {
     return auth.empId || (auth.role === "admin" ? "管理員" : "一般員工");
   };
 
+  const getAuditActionLabel = (action) => {
+    const map = {
+      add: t('auditActionAdd'),
+      merge: t('auditActionMerge'),
+      edit: t('auditActionEdit'),
+      restore: t('auditActionRestore'),
+      qty_minus: t('auditActionQtyMinus'),
+      mark_sold_out: t('auditActionMarkSoldOut'),
+      split: t('auditActionSplit'),
+      delete: t('auditActionDelete'),
+      bulk_delete: t('auditActionBulkDelete'),
+      import: t('auditActionImport'),
+      import_retry: t('auditActionImportRetry'),
+      location_rename: t('auditActionLocationRename'),
+      user_add: t('auditActionUserAdd'),
+      user_delete: t('auditActionUserDelete'),
+    };
+    return map[action] || action;
+  };
+
+  const writeAuditLog = async ({
+    action,
+    productId = "",
+    productName = "",
+    barcode = "",
+    expiryDate = "",
+    location = "",
+    qtyBefore = null,
+    qtyAfter = null,
+    note = "",
+  }) => {
+    if (!auth.store) return;
+    const nowMs = Date.now();
+    const record = {
+      store: auth.store,
+      empId: auth.empId || "",
+      actor: getCurrentUserString(),
+      role: auth.role || "",
+      action,
+      productId: String(productId || ""),
+      productName: String(productName || ""),
+      barcode: String(barcode || ""),
+      expiryDate: String(expiryDate || ""),
+      location: String(location || ""),
+      qtyBefore: qtyBefore !== undefined ? qtyBefore : null,
+      qtyAfter: qtyAfter !== undefined ? qtyAfter : null,
+      note: String(note || ""),
+      createdAtMs: nowMs,
+      createdAtIso: new Date(nowMs).toISOString(),
+    };
+
+    try {
+      if (useLocalMode) {
+        const key = `expiry_audit_logs_${auth.store}`;
+        const cutoffMs = nowMs - AUDIT_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+        const existing = JSON.parse(localStorage.getItem(key) || "[]");
+        const pruned = existing.filter((item) => (item.createdAtMs || 0) >= cutoffMs);
+        pruned.unshift({ id: `local_${nowMs}_${Math.random().toString(36).slice(2, 6)}`, ...record });
+        localStorage.setItem(key, JSON.stringify(pruned.slice(0, 2000)));
+      } else if (db && auth.store) {
+        await db.collection("stores").doc(auth.store).collection("audit_logs").add({
+          ...record,
+          createdAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+    } catch (err) {
+      console.error("[AuditLog] write failed:", err);
+      showToast(t('auditWriteFailToast'), "warning");
+    }
+  };
+
+  const cleanupExpiredAuditLogs = async () => {
+    if (!auth.store) return;
+    const nowMs = Date.now();
+    const cutoffMs = nowMs - AUDIT_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+
+    if (useLocalMode) {
+      const key = `expiry_audit_logs_${auth.store}`;
+      const existing = JSON.parse(localStorage.getItem(key) || "[]");
+      const pruned = existing.filter((item) => (item.createdAtMs || 0) >= cutoffMs);
+      if (pruned.length !== existing.length) {
+        localStorage.setItem(key, JSON.stringify(pruned));
+      }
+      return;
+    }
+
+    if (!db) return;
+    const throttleKey = `expiry_audit_cleanup_${auth.store}`;
+    const lastCleanup = Number(localStorage.getItem(throttleKey) || 0);
+    if (nowMs - lastCleanup < 24 * 60 * 60 * 1000) return;
+
+    try {
+      const snap = await db
+        .collection("stores")
+        .doc(auth.store)
+        .collection("audit_logs")
+        .where("createdAtMs", "<", cutoffMs)
+        .limit(200)
+        .get();
+      if (!snap.empty) {
+        const batch = db.batch();
+        snap.docs.forEach((doc) => batch.delete(doc.ref));
+        await batch.commit();
+      }
+      localStorage.setItem(throttleKey, String(nowMs));
+    } catch (err) {
+      console.error("[AuditLog] cleanup failed:", err);
+    }
+  };
+
+  const fetchAuditLogs = async ({ startStr = auditStartDate, endStr = auditEndDate, loadMore = false } = {}) => {
+    if (auth.role !== "admin" || !auth.store) return;
+    const minAllowedStart = getDateOffsetStr(-AUDIT_RETENTION_DAYS);
+    let effectiveStart = startStr;
+    if (!isValidDateString(effectiveStart) || effectiveStart < minAllowedStart) {
+      effectiveStart = minAllowedStart;
+      setAuditStartDate(minAllowedStart);
+      showToast(t('auditDateClamped'), "info");
+    }
+    const effectiveEnd = isValidDateString(endStr) ? endStr : getTodayStr();
+    const startMs = new Date(`${effectiveStart}T00:00:00+08:00`).getTime();
+    const endMs = new Date(`${effectiveEnd}T23:59:59.999+08:00`).getTime();
+
+    setAuditLoading(true);
+    try {
+      if (useLocalMode) {
+        const key = `expiry_audit_logs_${auth.store}`;
+        const all = JSON.parse(localStorage.getItem(key) || "[]");
+        const inRange = all
+          .filter((r) => (r.createdAtMs || 0) >= startMs && (r.createdAtMs || 0) <= endMs)
+          .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        const offset = loadMore ? auditLogs.length : 0;
+        const page = inRange.slice(offset, offset + 50);
+        setAuditLogs(loadMore ? [...auditLogs, ...page] : page);
+        setAuditHasMore(offset + page.length < inRange.length);
+        setAuditLastDoc(null);
+      } else if (db) {
+        let query = db
+          .collection("stores")
+          .doc(auth.store)
+          .collection("audit_logs")
+          .where("createdAtMs", ">=", startMs)
+          .where("createdAtMs", "<=", endMs)
+          .orderBy("createdAtMs", "desc")
+          .limit(50);
+
+        if (loadMore && auditLastDoc) {
+          query = query.startAfter(auditLastDoc);
+        }
+
+        const snap = await query.get();
+        const rows = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        setAuditLogs(loadMore ? [...auditLogs, ...rows] : rows);
+        setAuditLastDoc(snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null);
+        setAuditHasMore(snap.docs.length === 50);
+      }
+    } catch (err) {
+      console.error("[AuditLog] fetch failed:", err);
+      showToast(t('toastOpFailed', { reason: err?.message || String(err) }), "error");
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
   const getExpiryStatus = (
     expiryDate, reminderDays = 60, hasSecondReminder = false, reminderDays2 = 14
   ) => {
@@ -963,6 +1246,11 @@ export default function ExpiryManager() {
           localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
           syncSnapshotToGoogleSheets(updatedProducts);
         }
+        writeAuditLog({
+          action: "location_rename",
+          location: newLoc,
+          note: `${locToEdit} → ${newLoc}（影響 ${products.filter((p) => p.location === locToEdit).length} 筆）`,
+        });
         setEditingLocationIndex(null);
         showToast(t('toastLocUpdated'), "success");
       } else if (db && auth.store) {
@@ -990,6 +1278,11 @@ export default function ExpiryManager() {
             setProducts(updatedProducts);
             syncSnapshotToGoogleSheets(updatedProducts);
           }
+          writeAuditLog({
+            action: "location_rename",
+            location: newLoc,
+            note: `${locToEdit} → ${newLoc}（影響 ${productsToUpdate.length} 筆）`,
+          });
           setEditingLocationIndex(null);
           showToast(t('toastLocUpdated'), "success");
         }
@@ -1010,18 +1303,43 @@ export default function ExpiryManager() {
 
     let toastMsg = editingId ? t('toastEditSuccess') : t('toastAddSuccess');
     let toastType = "success";
+    let auditPayload = null;
+    const prevProduct = editingId ? products.find((p) => p.id === editingId) : null;
+
+    const buildEditNote = (before, after) => {
+      if (!before) return "";
+      const diffs = [];
+      if (before.expiryDate !== after.expiryDate) diffs.push(`效期:${before.expiryDate || "—"}→${after.expiryDate}`);
+      if (before.location !== after.location) diffs.push(`地點:${before.location || "未指定"}→${after.location || "未指定"}`);
+      if (before.name !== after.name) diffs.push(`品名:${before.name}→${after.name}`);
+      return diffs.join("；");
+    };
 
     try {
       if (useLocalMode) {
         if (editingId) {
           updatedProducts = updatedProducts.map((p) => p.id === editingId ? { ...dataToSave, id: editingId } : p);
+          const wasSoldOut = Boolean(prevProduct?.isSoldOut) || (Number(prevProduct?.quantity) || 0) <= 0;
+          const isRestored = wasSoldOut && dataToSave.quantity > 0;
+          auditPayload = {
+            action: isRestored ? "restore" : "edit",
+            productId: editingId,
+            productName: dataToSave.name,
+            barcode: dataToSave.barcode,
+            expiryDate: dataToSave.expiryDate,
+            location: dataToSave.location,
+            qtyBefore: Number(prevProduct?.quantity) || 0,
+            qtyAfter: dataToSave.quantity,
+            note: buildEditNote(prevProduct, dataToSave),
+          };
         } else {
           const existingIdx = updatedProducts.findIndex(
             (p) => buildMergeKey(p) === incomingKey && String(p.name || "").trim() === dataToSave.name
           );
           if (existingIdx >= 0) {
             const target = updatedProducts[existingIdx];
-            const mergedQty = (Number(target.quantity) || 0) + dataToSave.quantity;
+            const prevQty = Number(target.quantity) || 0;
+            const mergedQty = prevQty + dataToSave.quantity;
             const earlierReceive = pickEarlierDate(target.receiveDate, dataToSave.receiveDate);
             const reminderChanged =
               Number(target.reminderDays) !== dataToSave.reminderDays ||
@@ -1042,12 +1360,35 @@ export default function ExpiryManager() {
             toastMsg = reminderChanged
               ? t('toastMergeReminderUpdated', { qty: mergedQty })
               : t('toastMergeSuccess', { qty: mergedQty });
+            auditPayload = {
+              action: "merge",
+              productId: target.id,
+              productName: dataToSave.name,
+              barcode: dataToSave.barcode,
+              expiryDate: dataToSave.expiryDate,
+              location: dataToSave.location,
+              qtyBefore: prevQty,
+              qtyAfter: mergedQty,
+              note: `合併 +${dataToSave.quantity}`,
+            };
           } else {
-            updatedProducts.push({ ...dataToSave, id: Date.now().toString() });
+            const newId = Date.now().toString();
+            updatedProducts.push({ ...dataToSave, id: newId });
             if (sameBarcodeDifferentName) {
               toastMsg = t('toastNameMismatchWarning', { existingName: sameBarcodeDifferentName.name });
               toastType = "warning";
             }
+            auditPayload = {
+              action: "add",
+              productId: newId,
+              productName: dataToSave.name,
+              barcode: dataToSave.barcode,
+              expiryDate: dataToSave.expiryDate,
+              location: dataToSave.location,
+              qtyBefore: 0,
+              qtyAfter: dataToSave.quantity,
+              note: "新增批次",
+            };
           }
         }
         setProducts(updatedProducts);
@@ -1063,12 +1404,13 @@ export default function ExpiryManager() {
             if (!snap.exists) {
               return { notFound: true };
             }
-            const serverQty = Number(snap.data().quantity) || 0;
+            const serverData = snap.data();
+            const serverQty = Number(serverData.quantity) || 0;
             if (!forceOverwriteQty && editingOriginalQty !== null && serverQty !== editingOriginalQty) {
               return { conflict: true, serverQty };
             }
             tx.update(docRef, dataToSave);
-            return { ok: true };
+            return { ok: true, serverData, serverQty };
           });
 
           if (txResult.notFound) {
@@ -1089,6 +1431,19 @@ export default function ExpiryManager() {
             return;
           }
           updatedProducts = updatedProducts.map((p) => p.id === editingId ? { ...dataToSave, id: editingId } : p);
+          const wasSoldOut = Boolean(txResult.serverData?.isSoldOut) || txResult.serverQty <= 0;
+          const isRestored = wasSoldOut && dataToSave.quantity > 0;
+          auditPayload = {
+            action: isRestored ? "restore" : "edit",
+            productId: editingId,
+            productName: dataToSave.name,
+            barcode: dataToSave.barcode,
+            expiryDate: dataToSave.expiryDate,
+            location: dataToSave.location,
+            qtyBefore: txResult.serverQty,
+            qtyAfter: dataToSave.quantity,
+            note: buildEditNote(txResult.serverData || prevProduct, dataToSave),
+          };
         } else {
           const existingIdx = products.findIndex(
             (p) => buildMergeKey(p) === incomingKey && String(p.name || "").trim() === dataToSave.name
@@ -1100,10 +1455,11 @@ export default function ExpiryManager() {
               const snap = await tx.get(targetRef);
               if (!snap.exists) {
                 tx.set(targetRef, dataToSave);
-                return { mergedQty: dataToSave.quantity, reminderChanged: false, earlierReceive: dataToSave.receiveDate };
+                return { prevQty: 0, mergedQty: dataToSave.quantity, reminderChanged: false, earlierReceive: dataToSave.receiveDate };
               }
               const latest = snap.data();
-              const mergedQty = (Number(latest.quantity) || 0) + dataToSave.quantity;
+              const prevQty = Number(latest.quantity) || 0;
+              const mergedQty = prevQty + dataToSave.quantity;
               const earlierReceive = pickEarlierDate(latest.receiveDate, dataToSave.receiveDate);
               const reminderChanged =
                 Number(latest.reminderDays) !== dataToSave.reminderDays ||
@@ -1120,7 +1476,7 @@ export default function ExpiryManager() {
                 updatedAt: dataToSave.updatedAt,
                 lastUpdatedBy: dataToSave.lastUpdatedBy,
               });
-              return { mergedQty, reminderChanged, earlierReceive };
+              return { prevQty, mergedQty, reminderChanged, earlierReceive };
             });
 
             updatedProducts[existingIdx] = {
@@ -1137,6 +1493,17 @@ export default function ExpiryManager() {
             toastMsg = txResult.reminderChanged
               ? t('toastMergeReminderUpdated', { qty: txResult.mergedQty })
               : t('toastMergeSuccess', { qty: txResult.mergedQty });
+            auditPayload = {
+              action: "merge",
+              productId: target.id,
+              productName: dataToSave.name,
+              barcode: dataToSave.barcode,
+              expiryDate: dataToSave.expiryDate,
+              location: dataToSave.location,
+              qtyBefore: txResult.prevQty,
+              qtyAfter: txResult.mergedQty,
+              note: `合併 +${dataToSave.quantity}`,
+            };
           } else {
             const newRef = productsCol.doc();
             await newRef.set(dataToSave);
@@ -1145,6 +1512,17 @@ export default function ExpiryManager() {
               toastMsg = t('toastNameMismatchWarning', { existingName: sameBarcodeDifferentName.name });
               toastType = "warning";
             }
+            auditPayload = {
+              action: "add",
+              productId: newRef.id,
+              productName: dataToSave.name,
+              barcode: dataToSave.barcode,
+              expiryDate: dataToSave.expiryDate,
+              location: dataToSave.location,
+              qtyBefore: 0,
+              qtyAfter: dataToSave.quantity,
+              note: "新增批次",
+            };
           }
         }
 
@@ -1164,6 +1542,9 @@ export default function ExpiryManager() {
         syncSnapshotToGoogleSheets(updatedProducts);
       }
 
+      if (auditPayload) {
+        writeAuditLog(auditPayload);
+      }
       showToast(toastMsg, toastType);
       closeModal();
     } catch (err) {
@@ -1272,14 +1653,17 @@ export default function ExpiryManager() {
     );
 
     if (useLocalMode) {
-      const updatedSource = { ...source, quantity: source.quantity - moveQty, isSoldOut: source.quantity - moveQty <= 0, updatedAt: nowStr, lastUpdatedBy: currentUserStr };
+      const prevSourceQty = Number(source.quantity) || 0;
+      const nextSourceQty = prevSourceQty - moveQty;
+      const updatedSource = { ...source, quantity: nextSourceQty, isSoldOut: nextSourceQty <= 0, updatedAt: nowStr, lastUpdatedBy: currentUserStr };
       let updatedProducts = products.map((p) => p.id === source.id ? updatedSource : p);
+      let nextDestQty = moveQty;
       if (existingDestIdx >= 0) {
         const dest = updatedProducts[existingDestIdx];
-        const newDestQty = (Number(dest.quantity) || 0) + moveQty;
+        nextDestQty = (Number(dest.quantity) || 0) + moveQty;
         updatedProducts[existingDestIdx] = {
           ...dest,
-          quantity: newDestQty,
+          quantity: nextDestQty,
           isSoldOut: false,
           receiveDate: pickEarlierDate(dest.receiveDate, source.receiveDate),
           updatedAt: nowStr,
@@ -1299,6 +1683,17 @@ export default function ExpiryManager() {
       setProducts(updatedProducts);
       localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
       syncSnapshotToGoogleSheets(updatedProducts);
+      writeAuditLog({
+        action: "split",
+        productId: source.id,
+        productName: source.name,
+        barcode: source.barcode,
+        expiryDate: source.expiryDate,
+        location: `${source.location || "未指定"} → ${splitData.location}`,
+        qtyBefore: prevSourceQty,
+        qtyAfter: nextSourceQty,
+        note: `移出 ${moveQty}（來源剩 ${nextSourceQty}，目標共 ${nextDestQty}）`,
+      });
       showToast(t('toastSplitSuccess'), "success");
       setIsSplitModalOpen(false);
     } else if (db && auth.store) {
@@ -1330,9 +1725,10 @@ export default function ExpiryManager() {
             lastUpdatedBy: currentUserStr,
           });
 
+          let nextDestQty = moveQty;
           if (destSnap.exists) {
             const latestDest = destSnap.data();
-            const nextDestQty = (Number(latestDest.quantity) || 0) + moveQty;
+            nextDestQty = (Number(latestDest.quantity) || 0) + moveQty;
             tx.update(destRef, {
               quantity: nextDestQty,
               isSoldOut: false,
@@ -1351,7 +1747,7 @@ export default function ExpiryManager() {
             newDestProductData.lastUpdatedBy = currentUserStr;
             tx.set(destRef, newDestProductData);
           }
-          return { ok: true };
+          return { ok: true, prevSourceQty: latestSourceQty, nextSourceQty, nextDestQty };
         });
 
         if (txResult.error === "INSUFFICIENT") {
@@ -1361,6 +1757,17 @@ export default function ExpiryManager() {
           return showToast(t('toastOpFailed', { reason: "來源資料不存在" }), "error");
         }
 
+        writeAuditLog({
+          action: "split",
+          productId: source.id,
+          productName: source.name,
+          barcode: source.barcode,
+          expiryDate: source.expiryDate,
+          location: `${source.location || "未指定"} → ${splitData.location}`,
+          qtyBefore: txResult.prevSourceQty,
+          qtyAfter: txResult.nextSourceQty,
+          note: `移出 ${moveQty}（來源剩 ${txResult.nextSourceQty}，目標共 ${txResult.nextDestQty}）`,
+        });
         showToast(t('toastSplitSuccess'), "success");
         setIsSplitModalOpen(false);
       } catch (err) {
@@ -1382,6 +1789,17 @@ export default function ExpiryManager() {
       setProducts(newProductsList);
       localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(newProductsList));
       syncSnapshotToGoogleSheets(newProductsList);
+      writeAuditLog({
+        action: "qty_minus",
+        productId: product.id,
+        productName: product.name,
+        barcode: product.barcode,
+        expiryDate: product.expiryDate,
+        location: product.location,
+        qtyBefore: currentQty,
+        qtyAfter: nextQty,
+        note: nextSoldOut ? "扣至 0 並標記售完" : "",
+      });
       if (nextSoldOut) showToast(t('toastMarkSoldOut', { name: product.name }), "success");
     } else if (db && auth.store) {
       try {
@@ -1398,10 +1816,23 @@ export default function ExpiryManager() {
             updatedAt: nowStr,
             lastUpdatedBy: currentUserStr,
           });
-          return { nextQty, nextSoldOut };
+          return { latestQty, nextQty, nextSoldOut };
         });
-        if (txResult && txResult.nextSoldOut) {
-          showToast(t('toastMarkSoldOut', { name: product.name }), "success");
+        if (txResult) {
+          writeAuditLog({
+            action: "qty_minus",
+            productId: product.id,
+            productName: product.name,
+            barcode: product.barcode,
+            expiryDate: product.expiryDate,
+            location: product.location,
+            qtyBefore: txResult.latestQty,
+            qtyAfter: txResult.nextQty,
+            note: txResult.nextSoldOut ? "扣至 0 並標記售完" : "",
+          });
+          if (txResult.nextSoldOut) {
+            showToast(t('toastMarkSoldOut', { name: product.name }), "success");
+          }
         }
       } catch (err) {
         showToast(t('toastOpFailed', { reason: err?.message || String(err) }), "error");
@@ -1414,25 +1845,50 @@ export default function ExpiryManager() {
     const nowStr = new Date().toISOString();
 
     if (useLocalMode) {
+      const prevQty = Number(product.quantity) || 0;
       const updatedProduct = { ...product, quantity: 0, isSoldOut: true, updatedAt: nowStr, lastUpdatedBy: currentUserStr };
       const newProductsList = products.map((p) => p.id === product.id ? updatedProduct : p);
       setProducts(newProductsList);
       localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(newProductsList));
       syncSnapshotToGoogleSheets(newProductsList);
+      writeAuditLog({
+        action: "mark_sold_out",
+        productId: product.id,
+        productName: product.name,
+        barcode: product.barcode,
+        expiryDate: product.expiryDate,
+        location: product.location,
+        qtyBefore: prevQty,
+        qtyAfter: 0,
+      });
       showToast(t('toastMarkSoldOut', { name: product.name }), "success");
     } else if (db && auth.store) {
       try {
         const docRef = db.collection("stores").doc(auth.store).collection("products").doc(product.id);
-        await db.runTransaction(async (tx) => {
+        const prevQty = await db.runTransaction(async (tx) => {
           const snap = await tx.get(docRef);
-          if (!snap.exists) return;
+          if (!snap.exists) return null;
+          const latestQty = Number(snap.data().quantity) || 0;
           tx.update(docRef, {
             quantity: 0,
             isSoldOut: true,
             updatedAt: nowStr,
             lastUpdatedBy: currentUserStr,
           });
+          return latestQty;
         });
+        if (prevQty !== null) {
+          writeAuditLog({
+            action: "mark_sold_out",
+            productId: product.id,
+            productName: product.name,
+            barcode: product.barcode,
+            expiryDate: product.expiryDate,
+            location: product.location,
+            qtyBefore: prevQty,
+            qtyAfter: 0,
+          });
+        }
         showToast(t('toastMarkSoldOut', { name: product.name }), "success");
       } catch (err) {
         showToast(t('toastOpFailed', { reason: err?.message || String(err) }), "error");
@@ -1442,6 +1898,7 @@ export default function ExpiryManager() {
 
   const handleDelete = (id) => {
     if (auth.role !== "admin") return showToast(t('toastNoPermission'), "error");
+    const target = products.find((p) => p.id === id);
     confirmAction(t('deleteConfirm'), async () => {
       try {
         let updatedProducts = products.filter((p) => p.id !== id);
@@ -1453,6 +1910,18 @@ export default function ExpiryManager() {
         }
         setSelectedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
         syncSnapshotToGoogleSheets(updatedProducts);
+        if (target) {
+          writeAuditLog({
+            action: "delete",
+            productId: target.id,
+            productName: target.name,
+            barcode: target.barcode,
+            expiryDate: target.expiryDate,
+            location: target.location,
+            qtyBefore: Number(target.quantity) || 0,
+            qtyAfter: 0,
+          });
+        }
         showToast(t('toastDeleted'));
       } catch (err) {
         showToast(t('toastOpFailed', { reason: err?.message || String(err) }), "error");
@@ -1464,6 +1933,12 @@ export default function ExpiryManager() {
     if (auth.role !== "admin") return showToast(t('toastNoPermission'), "error");
     if (selectedIds.size === 0) return;
     const idsToDelete = Array.from(selectedIds);
+    const targetsToDelete = products.filter((p) => selectedIds.has(p.id));
+    const namesPreview = targetsToDelete.slice(0, 10).map((p) => p.name).join("、");
+    const bulkNote = targetsToDelete.length > 10
+      ? `共 ${targetsToDelete.length} 筆：${namesPreview}...（其餘 ${targetsToDelete.length - 10} 筆已截斷）`
+      : `共 ${targetsToDelete.length} 筆：${namesPreview}`;
+
     confirmAction(t('bulkDeleteConfirm', { count: idsToDelete.length }), async () => {
       try {
         let updatedProducts = products.filter((p) => !selectedIds.has(p.id));
@@ -1472,6 +1947,11 @@ export default function ExpiryManager() {
           localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
           setSelectedIds(new Set());
           syncSnapshotToGoogleSheets(updatedProducts);
+          writeAuditLog({
+            action: "bulk_delete",
+            productName: `批次刪除 (${idsToDelete.length} 筆)`,
+            note: bulkNote,
+          });
           showToast(t('toastBulkDeleted', { count: idsToDelete.length }));
         } else if (db && auth.store) {
           const ops = idsToDelete.map((id) => ({
@@ -1481,9 +1961,19 @@ export default function ExpiryManager() {
           const { successOps, failedOps } = await commitOperationsInChunks(db, ops, 400);
           setSelectedIds(new Set());
           if (failedOps > 0) {
+            writeAuditLog({
+              action: "bulk_delete",
+              productName: `批次刪除 (成功 ${successOps} / 失敗 ${failedOps})`,
+              note: bulkNote,
+            });
             showToast(t('toastBatchResult', { success: successOps, failed: failedOps }), "error");
           } else {
             syncSnapshotToGoogleSheets(updatedProducts);
+            writeAuditLog({
+              action: "bulk_delete",
+              productName: `批次刪除 (${successOps} 筆)`,
+              note: bulkNote,
+            });
             showToast(t('toastBulkDeleted', { count: successOps }));
           }
         }
@@ -1811,15 +2301,31 @@ export default function ExpiryManager() {
           const { failedOps, failedChunks } = await commitOperationsInChunks(db, ops, 400);
           failedWriteCount = failedOps;
           failedChunksList = failedChunks;
+          const importRunId = `imp_run_${Date.now()}`;
           if (failedWriteCount === 0) {
             setFailedImportChunks(null);
             syncSnapshotToGoogleSheets(updatedProducts);
           } else {
             setFailedImportChunks({
+              importRunId,
+              fileName: file.name,
               chunks: failedChunksList,
               updatedProductsSnapshot: updatedProducts,
             });
           }
+          writeAuditLog({
+            action: "import",
+            productName: file.name,
+            note: `[${importRunId}] 彙總 ${aggregatedMap.size} 筆｜新增 ${addedCount}、合併 ${mergedCount}、略過 ${skippedCount}、失敗 ${failedWriteCount}`,
+          });
+        }
+
+        if (useLocalMode) {
+          writeAuditLog({
+            action: "import",
+            productName: file.name,
+            note: `彙總 ${aggregatedMap.size} 筆｜新增 ${addedCount}、合併 ${mergedCount}、略過 ${skippedCount}、失敗 0`,
+          });
         }
 
         const skipDetail = Object.entries(skipReasons).map(([k, v]) => `${k}:${v}`).join("、");
@@ -1869,6 +2375,12 @@ export default function ExpiryManager() {
         });
       }
     }
+
+    writeAuditLog({
+      action: "import_retry",
+      productName: failedImportChunks.fileName || "Excel",
+      note: `[${failedImportChunks.importRunId || "retry"}] 重跑失敗段：成功 ${successOps} 筆、仍失敗 ${failedOps} 筆`,
+    });
 
     if (stillFailedChunks.length === 0) {
       if (failedImportChunks.updatedProductsSnapshot) {
@@ -2242,6 +2754,21 @@ export default function ExpiryManager() {
           </button>
           {auth.role === "admin" && (
             <>
+              <button
+                onClick={() => {
+                  const defaultStart = getDateOffsetStr(-7);
+                  const defaultEnd = getTodayStr();
+                  setAuditStartDate(defaultStart);
+                  setAuditEndDate(defaultEnd);
+                  setIsAuditOpen(true);
+                  cleanupExpiredAuditLogs();
+                  fetchAuditLogs({ startStr: defaultStart, endStr: defaultEnd, loadMore: false });
+                }}
+                className="p-2.5 bg-white/10 text-white rounded-xl flex items-center justify-center"
+                title={t('auditLogTitle')}
+              >
+                <Clock className="w-5 h-5" />
+              </button>
               <button
                 onClick={() => setIsSettingsOpen(true)}
                 className="p-2.5 bg-white/10 text-white rounded-xl flex items-center justify-center"
@@ -2737,14 +3264,21 @@ export default function ExpiryManager() {
                               <span className="font-bold text-slate-700">
                                 {t('expiryShort')}: {product.expiryDate}
                               </span>
-                              {!isActuallySoldOut && (
-                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded ml-auto flex items-center gap-1">
-                                  <Clock className="w-3 h-3" />
-                                  {product.lastUpdatedBy 
-                                    ? `${product.lastUpdatedBy === "管理" ? t('manager') : (product.lastUpdatedBy === "一般" ? t('staff') : product.lastUpdatedBy)} ${t('updateSuffix')}`
-                                    : t('system')}
-                                </span>
-                              )}
+                              {(() => {
+                                const actorDisplay = product.lastUpdatedBy
+                                  ? (product.lastUpdatedBy === "管理" ? t('manager') : (product.lastUpdatedBy === "一般" ? t('staff') : product.lastUpdatedBy))
+                                  : "";
+                                const timeDisplay = formatTaiwanDateTime(product.updatedAt);
+                                const combined = actorDisplay || timeDisplay
+                                  ? `${actorDisplay || "—"}｜${timeDisplay || "—"}`
+                                  : "—";
+                                return (
+                                  <span className="text-[10px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded ml-auto flex items-center gap-1">
+                                    <Clock className="w-3 h-3 shrink-0" />
+                                    {t('lastUpdatedLabel')}：{combined}
+                                  </span>
+                                );
+                              })()}
                             </div>
                           </div>
                         </div>
@@ -2920,6 +3454,11 @@ export default function ExpiryManager() {
                     
                     const updated = [...storeUsers, { empId: empIdTrim, name: newEmpName.trim(), role: newEmpRole }];
                     updateUsersInDb(updated);
+                    writeAuditLog({
+                      action: "user_add",
+                      productName: `${newEmpName.trim() || empIdTrim} (${empIdTrim})`,
+                      note: `角色：${newEmpRole}`,
+                    });
                     setNewEmpId(""); setNewEmpName(""); setNewEmpRole("staff");
                     showToast(t('toastUserAdded'), "success");
                   }}
@@ -2948,6 +3487,11 @@ export default function ExpiryManager() {
                             return showToast(t('toastUserLastAdminError'), "error");
                         }
                         updateUsersInDb(updated);
+                        writeAuditLog({
+                          action: "user_delete",
+                          productName: `${u.name || u.empId} (${u.empId})`,
+                          note: `原角色：${u.role}`,
+                        });
                         showToast(t('toastUserDeleted'), "success");
                       })
                     }
@@ -3296,6 +3840,17 @@ export default function ExpiryManager() {
             </div>
             
             <div className="p-4 sm:p-5 flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar">
+              {editingId && (
+                <div className="mb-3 px-3 py-2 bg-slate-50 border rounded-xl text-xs text-slate-600 font-bold flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#0058a3] shrink-0" />
+                  <span>
+                    {t('lastUpdatedLabel')}：
+                    {formData.lastUpdatedBy || formatTaiwanDateTime(formData.updatedAt)
+                      ? `${formData.lastUpdatedBy || "—"}｜${formatTaiwanDateTime(formData.updatedAt) || "—"}`
+                      : "—"}
+                  </span>
+                </div>
+              )}
               <form
                 id="productForm"
                 onSubmit={handleSubmit}
@@ -3513,6 +4068,180 @@ export default function ExpiryManager() {
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {isAuditOpen && auth.role === "admin" && (
+        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[95] flex items-center justify-center p-3 sm:p-6">
+          <div className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
+            <div className="p-4 bg-[#0058a3] text-white flex justify-between items-center shrink-0">
+              <div>
+                <h2 className="text-lg sm:text-xl font-black flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-[#FBD914]" /> {t('auditLogTitle')}
+                </h2>
+                <p className="text-[11px] text-white/80 mt-0.5">{t('auditLogSubtitle')}</p>
+              </div>
+              <button
+                onClick={() => setIsAuditOpen(false)}
+                className="p-2 hover:bg-white/20 rounded-full flex items-center justify-center"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 bg-slate-50 border-b space-y-2 shrink-0">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 mb-1">{t('auditDateStart')}</label>
+                  <input
+                    type="date"
+                    min={getDateOffsetStr(-AUDIT_RETENTION_DAYS)}
+                    max={getTodayStr()}
+                    value={auditStartDate}
+                    onChange={(e) => setAuditStartDate(e.target.value)}
+                    className="w-full px-2 py-1.5 border rounded-lg text-xs font-bold bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 mb-1">{t('auditDateEnd')}</label>
+                  <input
+                    type="date"
+                    min={getDateOffsetStr(-AUDIT_RETENTION_DAYS)}
+                    max={getTodayStr()}
+                    value={auditEndDate}
+                    onChange={(e) => setAuditEndDate(e.target.value)}
+                    className="w-full px-2 py-1.5 border rounded-lg text-xs font-bold bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 mb-1">{t('empId')}</label>
+                  <input
+                    type="text"
+                    placeholder={t('auditEmpPlaceholder')}
+                    value={auditEmpFilter}
+                    onChange={(e) => setAuditEmpFilter(e.target.value)}
+                    className="w-full px-2 py-1.5 border rounded-lg text-xs font-bold bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 mb-1">{t('auditColAction')}</label>
+                  <select
+                    value={auditActionFilter}
+                    onChange={(e) => setAuditActionFilter(e.target.value)}
+                    className="w-full px-2 py-1.5 border rounded-lg text-xs font-bold bg-white"
+                  >
+                    <option value="all">{t('auditAllActions')}</option>
+                    <option value="add">{t('auditActionAdd')}</option>
+                    <option value="merge">{t('auditActionMerge')}</option>
+                    <option value="edit">{t('auditActionEdit')}</option>
+                    <option value="restore">{t('auditActionRestore')}</option>
+                    <option value="qty_minus">{t('auditActionQtyMinus')}</option>
+                    <option value="mark_sold_out">{t('auditActionMarkSoldOut')}</option>
+                    <option value="split">{t('auditActionSplit')}</option>
+                    <option value="delete">{t('auditActionDelete')}</option>
+                    <option value="bulk_delete">{t('auditActionBulkDelete')}</option>
+                    <option value="import">{t('auditActionImport')}</option>
+                    <option value="import_retry">{t('auditActionImportRetry')}</option>
+                    <option value="location_rename">{t('auditActionLocationRename')}</option>
+                    <option value="user_add">{t('auditActionUserAdd')}</option>
+                    <option value="user_delete">{t('auditActionUserDelete')}</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder={t('auditKeywordPlaceholder')}
+                  value={auditKeyword}
+                  onChange={(e) => setAuditKeyword(e.target.value)}
+                  className="flex-1 px-3 py-1.5 border rounded-lg text-xs font-bold bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => fetchAuditLogs({ startStr: auditStartDate, endStr: auditEndDate, loadMore: false })}
+                  disabled={auditLoading}
+                  className="px-4 py-1.5 bg-[#0058a3] text-[#FBD914] font-black text-xs rounded-lg flex items-center gap-1 disabled:opacity-50"
+                >
+                  {auditLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                  {t('auditSearchBtn')}
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 flex-1 overflow-y-auto space-y-2">
+              {(() => {
+                const empQ = auditEmpFilter.trim().toLowerCase();
+                const kwQ = auditKeyword.trim().toLowerCase();
+                const visibleLogs = auditLogs.filter((log) => {
+                  if (auditActionFilter !== "all" && log.action !== auditActionFilter) return false;
+                  if (empQ && !String(log.empId || "").toLowerCase().includes(empQ) && !String(log.actor || "").toLowerCase().includes(empQ)) return false;
+                  if (kwQ && !String(log.productName || "").toLowerCase().includes(kwQ) && !String(log.barcode || "").toLowerCase().includes(kwQ)) return false;
+                  return true;
+                });
+
+                if (auditLoading && auditLogs.length === 0) {
+                  return (
+                    <div className="text-center py-12 text-gray-400 font-bold text-sm">
+                      <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#0058a3] mb-2" />
+                      {t('loading')}
+                    </div>
+                  );
+                }
+
+                if (visibleLogs.length === 0) {
+                  return (
+                    <div className="text-center py-12 text-gray-400 font-bold text-sm">
+                      {t('auditNoRecords')}
+                    </div>
+                  );
+                }
+
+                return (
+                  <>
+                    {visibleLogs.map((log) => (
+                      <div key={log.id} className="p-3 bg-white border rounded-xl shadow-sm text-xs space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded bg-blue-50 text-[#0058a3] font-black">
+                              {getAuditActionLabel(log.action)}
+                            </span>
+                            <span className="font-bold text-slate-700">{log.actor || log.empId || "—"}</span>
+                          </div>
+                          <span className="text-gray-400 font-mono">
+                            {formatTaiwanDateTime(log.createdAt || log.createdAtMs || log.createdAtIso) || "—"}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-600">
+                          {log.productName && <span className="font-bold text-slate-800">{log.productName}</span>}
+                          {log.barcode && <span className="font-mono text-gray-400">#{log.barcode}</span>}
+                          {log.expiryDate && <span>{t('auditColExpiry')}: {log.expiryDate}</span>}
+                          {log.location && <span>{t('auditColLocation')}: {log.location}</span>}
+                          {log.qtyBefore !== null && log.qtyAfter !== null && (
+                            <span className="font-black text-[#0058a3]">
+                              {t('auditColQty')}: {log.qtyBefore} → {log.qtyAfter}
+                            </span>
+                          )}
+                        </div>
+                        {log.note && <div className="text-[11px] text-gray-500">{log.note}</div>}
+                      </div>
+                    ))}
+                    {auditHasMore && (
+                      <div className="pt-2 text-center">
+                        <button
+                          type="button"
+                          onClick={() => fetchAuditLogs({ startStr: auditStartDate, endStr: auditEndDate, loadMore: true })}
+                          disabled={auditLoading}
+                          className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl"
+                        >
+                          {auditLoading ? t('loading') : t('auditLoadMore')}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
           </div>
         </div>
       )}
