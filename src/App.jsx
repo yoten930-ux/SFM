@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Search,
   Plus,
@@ -226,6 +226,37 @@ const TRANSLATIONS = {
     auditColExpiry: "效期",
     auditColLocation: "地點",
     auditColQty: "數量變化",
+    selectStorePrompt: "請選擇店別",
+    empIdLabel: "員工編號",
+    empIdHelper: "輸入員工編號登入",
+    dueToday: "今天到期",
+    due7Days: "7天內到期",
+    offlineBannerTitle: "目前為離線／本機模式，資料僅存於此裝置，尚未同步至雲端",
+    offlineBannerSub: "恢復連線後請重新整理以切回雲端模式；離線期間本機異動不會自動合併至雲端。",
+    toastOnlineRecovered: "網路已恢復！若目前為本機模式，請重新整理頁面以連線雲端（本機異動不會自動合併）。",
+    toastSyncSentUnverified: "已送出同步請求至試算表（受瀏覽器限制無法確認遠端寫入結果）",
+    toastSyncFailed: "同步至試算表失敗：{reason}，請檢查網路後重試",
+    importPreviewTitle: "Excel 匯入預覽",
+    importPreviewFile: "檔案名稱",
+    importPreviewTotalRows: "原始總列數",
+    importPreviewAggCount: "彙總後筆數",
+    importPreviewAdd: "預計新增",
+    importPreviewMerge: "預計合併",
+    importPreviewSkip: "略過筆數",
+    importPreviewBlankLoc: "地點空白",
+    importPreviewNameMismatch: "條碼名稱不符",
+    importPreviewDetailTitle: "前 20 筆明細預覽",
+    importPreviewSkipReasons: "略過原因清單",
+    importPreviewExpandAll: "展開全部 ({count} 筆)",
+    importPreviewCollapse: "收合",
+    importPreviewConfirm: "確認匯入",
+    importPreviewActionAdd: "新增",
+    importPreviewActionMerge: "合併",
+    importPreviewActionSkip: "略過",
+    importPreviewDiffNote: "（與預覽差異：期間庫存已異動，實際新增 {added}／合併 {merged}）",
+    errHintNetwork: "網路連線異常，請確認網路後重試（若為匯入部分失敗，請點「只重跑失敗段」）",
+    errHintPermission: "權限不足或連線逾時，請重新整理頁面後再試",
+    versionLabel: "版本",
   },
   en: {
     appTitle: "Expiry Manager",
@@ -417,7 +448,38 @@ const TRANSLATIONS = {
     auditColProduct: "Product",
     auditColExpiry: "Expiry",
     auditColLocation: "Location",
-    auditColQty: "Qty Change"
+    auditColQty: "Qty Change",
+    selectStorePrompt: "Select your store",
+    empIdLabel: "Employee ID",
+    empIdHelper: "Enter your Employee ID to log in",
+    dueToday: "Due Today",
+    due7Days: "Due in 7 Days",
+    offlineBannerTitle: "Offline / Local Mode: data is saved locally and NOT synced to cloud",
+    offlineBannerSub: "Refresh when back online to reconnect; local edits will not auto-merge to cloud.",
+    toastOnlineRecovered: "Connection restored! Refresh to reconnect to cloud (local edits do not auto-merge).",
+    toastSyncSentUnverified: "Sync request sent to Google Sheets (result unverified due to browser CORS)",
+    toastSyncFailed: "Google Sheets sync failed: {reason}. Check connection and retry.",
+    importPreviewTitle: "Excel Import Preview",
+    importPreviewFile: "File",
+    importPreviewTotalRows: "Total Rows",
+    importPreviewAggCount: "Aggregated",
+    importPreviewAdd: "Will Add",
+    importPreviewMerge: "Will Merge",
+    importPreviewSkip: "Skipped",
+    importPreviewBlankLoc: "Blank Loc",
+    importPreviewNameMismatch: "Name Mismatch",
+    importPreviewDetailTitle: "First 20 Rows Preview",
+    importPreviewSkipReasons: "Skipped Rows",
+    importPreviewExpandAll: "Show All ({count})",
+    importPreviewCollapse: "Collapse",
+    importPreviewConfirm: "Confirm Import",
+    importPreviewActionAdd: "Add",
+    importPreviewActionMerge: "Merge",
+    importPreviewActionSkip: "Skip",
+    importPreviewDiffNote: "(Diff from preview due to concurrent changes: added {added} / merged {merged})",
+    errHintNetwork: "Network error. Check your connection and retry (for partial import, click 'Retry Failed Chunks Only').",
+    errHintPermission: "Permission denied or session expired. Please refresh and try again.",
+    versionLabel: "Version"
   }
 };
 
@@ -438,6 +500,74 @@ const getTodayStr = () => {
 };
 
 const AUDIT_RETENTION_DAYS = 45;
+const APP_VERSION = "v3.0 (2026-12-21)";
+
+const formatFriendlyError = (err, t) => {
+  const msg = String(err?.message || err || "");
+  const lower = msg.toLowerCase();
+  if (lower.includes("network") || lower.includes("offline") || lower.includes("unavailable") || lower.includes("failed to fetch")) {
+    return t('errHintNetwork');
+  }
+  if (lower.includes("permission") || lower.includes("unauthenticated")) {
+    return t('errHintPermission');
+  }
+  return msg || "Unknown error";
+};
+
+const computeImportPlan = (aggregatedItems, existingProducts, nowStr, currentUserStr) => {
+  const updatedProducts = [...existingProducts];
+  const mergedExistingDeltas = {};
+  const finalNewProducts = [];
+  let addedCount = 0;
+  let mergedCount = 0;
+  const actionByAggKey = new Map();
+
+  for (const aggItem of aggregatedItems) {
+    const { _mergeKey, _hasExplicitReminder, _aggKey, ...cleanProd } = aggItem;
+    const existingIdx = updatedProducts.findIndex(
+      (p) => buildMergeKey(p) === _mergeKey && String(p.name || "").trim() === cleanProd.name
+    );
+    if (existingIdx >= 0) {
+      const target = updatedProducts[existingIdx];
+      const deltaQty = cleanProd.quantity;
+      const mergedQty = (Number(target.quantity) || 0) + deltaQty;
+      const earlierReceive = pickEarlierDate(target.receiveDate, cleanProd.receiveDate);
+      const nextReminderDays = _hasExplicitReminder ? cleanProd.reminderDays : target.reminderDays;
+      updatedProducts[existingIdx] = {
+        ...target,
+        quantity: mergedQty,
+        isSoldOut: deltaQty > 0 ? false : target.isSoldOut,
+        receiveDate: earlierReceive,
+        reminderDays: nextReminderDays,
+        updatedAt: nowStr,
+        lastUpdatedBy: currentUserStr,
+      };
+      mergedExistingDeltas[target.id] = {
+        deltaQty,
+        receiveDate: earlierReceive,
+        reminderDays: nextReminderDays,
+        updatedAt: nowStr,
+        lastUpdatedBy: currentUserStr,
+      };
+      mergedCount++;
+      actionByAggKey.set(_aggKey, "merge");
+    } else {
+      updatedProducts.push(cleanProd);
+      finalNewProducts.push(cleanProd);
+      addedCount++;
+      actionByAggKey.set(_aggKey, "add");
+    }
+  }
+
+  return {
+    updatedProducts,
+    mergedExistingDeltas,
+    finalNewProducts,
+    addedCount,
+    mergedCount,
+    actionByAggKey,
+  };
+};
 
 const getDateOffsetStr = (daysOffset) => {
   const d = new Date();
@@ -631,7 +761,7 @@ export default function ExpiryManager() {
   const [storeUsers, setStoreUsers] = useState([]);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState("name_group");
+  const [sortBy, setSortBy] = useState("expiry");
   const [sortOrder, setSortOrder] = useState("asc");
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -669,8 +799,11 @@ export default function ExpiryManager() {
   };
   const [formData, setFormData] = useState(defaultForm);
   const [isImporting, setIsImporting] = useState(false);
+  const [importPreview, setImportPreview] = useState(null);
+  const [showAllSkipReasons, setShowAllSkipReasons] = useState(false);
   const [failedImportChunks, setFailedImportChunks] = useState(null);
   const [isRetryingImport, setIsRetryingImport] = useState(false);
+  const [isOfflineBannerVisible, setIsOfflineBannerVisible] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
   const [auditLogs, setAuditLogs] = useState([]);
@@ -704,6 +837,15 @@ export default function ExpiryManager() {
   });
 
   useEffect(() => {
+    // 使用者決策（2026-12-21）：維持禁止縮放，避免整體版面跑掉，
+    // 因此不修改 viewport meta，public/index.html 維持原禁止縮放設定。
+    const handleOffline = () => setIsOfflineBannerVisible(true);
+    const handleOnline = () => {
+      showToast(t('toastOnlineRecovered'), "info");
+    };
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", handleOnline);
+
     const loadLibs = async () => {
       try {
         await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
@@ -717,10 +859,16 @@ export default function ExpiryManager() {
       }
     };
     loadLibs();
+
+    return () => {
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", handleOnline);
+    };
   }, []);
 
   const loadLocalData = (storeName) => {
     setUseLocalMode(true);
+    setIsOfflineBannerVisible(true);
     const localProducts = (JSON.parse(localStorage.getItem(`expiry_products_${storeName}`)) || []).map(p => {
         if (p.category === "常溫") return { ...p, category: "room_temp" };
         if (p.category === "冷凍") return { ...p, category: "frozen" };
@@ -763,6 +911,7 @@ export default function ExpiryManager() {
         if (!isSubscribed) return;
         setDb(firestoreDb);
         setUseLocalMode(false);
+        setIsOfflineBannerVisible(false);
         
         const unsubProducts = firestoreDb
           .collection("stores")
@@ -1132,15 +1281,22 @@ export default function ExpiryManager() {
         method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload),
       });
-    } catch (err) {}
+      return { sent: true, verified: false };
+    } catch (err) {
+      return { sent: false, error: err };
+    }
   };
 
   const handleBulkSyncToSheet = async () => {
     if (auth.role !== "admin") return;
     setIsSyncing(true);
     showToast(t('syncing'), "info");
-    await syncSnapshotToGoogleSheets(products);
-    showToast(t('toastSyncSuccess'), "success");
+    const result = await syncSnapshotToGoogleSheets(products);
+    if (result.sent) {
+      showToast(t('toastSyncSentUnverified'), "info");
+    } else {
+      showToast(t('toastSyncFailed', { reason: formatFriendlyError(result.error, t) }), "error");
+    }
     setIsSyncing(false);
   };
 
@@ -2079,26 +2235,51 @@ export default function ExpiryManager() {
         let skippedCount = 0;
         let blankLocationCount = 0;
         const skipReasons = {};
-        const addSkipReason = (reason) => {
+        const skippedRows = [];
+        const previewRows = [];
+        const addSkipReason = (rowIndex, name, barcode, expiry, qty, loc, reason) => {
           skippedCount++;
           skipReasons[reason] = (skipReasons[reason] || 0) + 1;
+          skippedRows.push({ rowNumber: rowIndex + 2, reason });
+          if (previewRows.length < 20) {
+            previewRows.push({
+              rowNumber: rowIndex + 2,
+              name: name || "—",
+              barcode: barcode || "—",
+              expiryDate: expiry || "—",
+              quantity: qty !== undefined ? qty : "—",
+              location: loc || "",
+              actionType: "skip",
+              reason,
+            });
+          }
         };
         const currentUserStr = getCurrentUserString();
         const nowStr = new Date().toISOString();
         const masterCache = new Map();
         let nameMismatchCount = 0;
 
-        for (const row of data) {
+        for (let rowIndex = 0; rowIndex < data.length; rowIndex++) {
+          const row = data[rowIndex];
           const name = String(row["商品名稱"] || row["品名"] || row["名稱"] || "").trim();
+          const rawBarcode = row["貨號"] || row["商品條碼"] || row["條碼"] || "";
+          const locationRaw = String(row["存放地點"] || row["地點"] || row["儲位"] || "").trim();
+          const expiryRaw = row["有效期限"] || row["到期日"] || row["到期日期"] || row["效期"];
+          const rawQtyVal =
+            row["數量(最小單位)"] !== undefined ? row["數量(最小單位)"]
+              : row["數量"] !== undefined ? row["數量"]
+              : row["庫存"] !== undefined ? row["庫存"]
+              : row["Qty"] !== undefined ? row["Qty"]
+              : undefined;
+
           if (!name) {
-            addSkipReason("名稱空白");
+            addSkipReason(rowIndex, "", String(rawBarcode), String(expiryRaw || ""), rawQtyVal, locationRaw, "名稱空白");
             continue;
           }
 
-          const expiryRaw = row["有效期限"] || row["到期日"] || row["到期日期"] || row["效期"];
           const parsedExpiry = formatExcelDate(expiryRaw);
           if (!parsedExpiry) {
-            addSkipReason("效期無效");
+            addSkipReason(rowIndex, name, String(rawBarcode), String(expiryRaw || ""), rawQtyVal, locationRaw, "效期無效");
             continue;
           }
 
@@ -2107,21 +2288,14 @@ export default function ExpiryManager() {
           if (receiveRaw !== undefined && receiveRaw !== null && String(receiveRaw).trim() !== "") {
             parsedReceive = formatExcelDate(receiveRaw);
             if (!parsedReceive) {
-              addSkipReason("進貨日無效");
+              addSkipReason(rowIndex, name, String(rawBarcode), parsedExpiry, rawQtyVal, locationRaw, "進貨日無效");
               continue;
             }
           }
           if (parsedExpiry < parsedReceive) {
-            addSkipReason("效期早於進貨日");
+            addSkipReason(rowIndex, name, String(rawBarcode), parsedExpiry, rawQtyVal, locationRaw, "效期早於進貨日");
             continue;
           }
-
-          const rawQtyVal =
-            row["數量(最小單位)"] !== undefined ? row["數量(最小單位)"]
-              : row["數量"] !== undefined ? row["數量"]
-              : row["庫存"] !== undefined ? row["庫存"]
-              : row["Qty"] !== undefined ? row["Qty"]
-              : undefined;
 
           let parsedQty = 1;
           let isSoldOut = false;
@@ -2133,14 +2307,13 @@ export default function ExpiryManager() {
           } else {
             const numQty = Number(rawQtyVal);
             if (!Number.isInteger(numQty) || numQty < 0) {
-              addSkipReason("數量無效");
+              addSkipReason(rowIndex, name, String(rawBarcode), parsedExpiry, rawQtyVal, locationRaw, "數量無效");
               continue;
             }
             parsedQty = numQty;
             isSoldOut = parsedQty === 0;
           }
 
-          const rawBarcode = row["貨號"] || row["商品條碼"] || row["條碼"] || "";
           const barcode = rawBarcode ? String(rawBarcode).trim() : name;
           const normBarcode = normalizeBarcode(barcode);
 
@@ -2181,14 +2354,14 @@ export default function ExpiryManager() {
           if (rawReminderVal !== undefined && rawReminderVal !== null && String(rawReminderVal).trim() !== "") {
             const numRem = Number(rawReminderVal);
             if (!Number.isInteger(numRem) || numRem < 0 || numRem > 365) {
-              addSkipReason("提醒天數無效");
+              addSkipReason(rowIndex, name, barcode, parsedExpiry, parsedQty, locationRaw, "提醒天數無效");
               continue;
             }
             rDays = numRem;
             hasExplicitReminder = true;
           }
 
-          const location = String(row["存放地點"] || row["地點"] || row["儲位"] || "").trim();
+          const location = locationRaw;
           if (!location) blankLocationCount++;
 
           const mergeKey = buildMergeKey({ barcode, expiryDate: parsedExpiry, location, category });
@@ -2222,128 +2395,155 @@ export default function ExpiryManager() {
               lastUpdatedBy: currentUserStr,
               _mergeKey: mergeKey,
               _hasExplicitReminder: hasExplicitReminder,
+              _aggKey: aggKey,
+            });
+          }
+
+          if (previewRows.length < 20) {
+            previewRows.push({
+              rowNumber: rowIndex + 2,
+              name,
+              barcode,
+              expiryDate: parsedExpiry,
+              quantity: parsedQty,
+              location,
+              _aggKey: aggKey,
+              actionType: "pending",
             });
           }
         }
 
-        let updatedProducts = [...products];
-        const mergedExistingDeltas = {};
-        const finalNewProducts = [];
-        let addedCount = 0;
-        let mergedCount = 0;
+        const aggregatedItems = Array.from(aggregatedMap.values());
+        const previewPlan = computeImportPlan(aggregatedItems, products, nowStr, currentUserStr);
 
-        for (const aggItem of aggregatedMap.values()) {
-          const { _mergeKey, _hasExplicitReminder, ...cleanProd } = aggItem;
-          const existingIdx = updatedProducts.findIndex(
-            (p) => buildMergeKey(p) === _mergeKey && String(p.name || "").trim() === cleanProd.name
-          );
-          if (existingIdx >= 0) {
-            const target = updatedProducts[existingIdx];
-            const deltaQty = cleanProd.quantity;
-            const mergedQty = (Number(target.quantity) || 0) + deltaQty;
-            const earlierReceive = pickEarlierDate(target.receiveDate, cleanProd.receiveDate);
-            const nextReminderDays = _hasExplicitReminder ? cleanProd.reminderDays : target.reminderDays;
-            updatedProducts[existingIdx] = {
-              ...target,
-              quantity: mergedQty,
-              isSoldOut: deltaQty > 0 ? false : target.isSoldOut,
-              receiveDate: earlierReceive,
-              reminderDays: nextReminderDays,
-              updatedAt: nowStr,
-              lastUpdatedBy: currentUserStr,
-            };
-            mergedExistingDeltas[target.id] = {
-              deltaQty,
-              receiveDate: earlierReceive,
-              reminderDays: nextReminderDays,
-              updatedAt: nowStr,
-              lastUpdatedBy: currentUserStr,
-            };
-            mergedCount++;
-          } else {
-            updatedProducts.push(cleanProd);
-            finalNewProducts.push(cleanProd);
-            addedCount++;
-          }
-        }
+        const resolvedPreviewRows = previewRows.map((r) => {
+          if (r.actionType === "skip") return r;
+          return {
+            ...r,
+            actionType: previewPlan.actionByAggKey.get(r._aggKey) || "add",
+          };
+        });
 
-        let failedWriteCount = 0;
-        let failedChunksList = [];
-        if (useLocalMode) {
-          setProducts(updatedProducts);
-          localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
-          setFailedImportChunks(null);
-          syncSnapshotToGoogleSheets(updatedProducts);
-        } else if (db && auth.store) {
-          const productsCol = db.collection("stores").doc(auth.store).collection("products");
-          const ops = [];
-          for (const prod of finalNewProducts) {
-            ops.push({ type: "set", ref: productsCol.doc(prod.id), data: prod });
-          }
-          for (const id in mergedExistingDeltas) {
-            const m = mergedExistingDeltas[id];
-            const updatePayload = {
-              quantity: window.firebase.firestore.FieldValue.increment(m.deltaQty),
-              receiveDate: m.receiveDate,
-              reminderDays: m.reminderDays,
-              updatedAt: m.updatedAt,
-              lastUpdatedBy: m.lastUpdatedBy,
-            };
-            if (m.deltaQty > 0) {
-              updatePayload.isSoldOut = false;
-            }
-            ops.push({
-              type: "update",
-              ref: productsCol.doc(id),
-              data: updatePayload,
-            });
-          }
-          const { failedOps, failedChunks } = await commitOperationsInChunks(db, ops, 400);
-          failedWriteCount = failedOps;
-          failedChunksList = failedChunks;
-          const importRunId = `imp_run_${Date.now()}`;
-          if (failedWriteCount === 0) {
-            setFailedImportChunks(null);
-            syncSnapshotToGoogleSheets(updatedProducts);
-          } else {
-            setFailedImportChunks({
-              importRunId,
-              fileName: file.name,
-              chunks: failedChunksList,
-              updatedProductsSnapshot: updatedProducts,
-            });
-          }
-          writeAuditLog({
-            action: "import",
-            productName: file.name,
-            note: `[${importRunId}] 彙總 ${aggregatedMap.size} 筆｜新增 ${addedCount}、合併 ${mergedCount}、略過 ${skippedCount}、失敗 ${failedWriteCount}`,
-          });
-        }
-
-        if (useLocalMode) {
-          writeAuditLog({
-            action: "import",
-            productName: file.name,
-            note: `彙總 ${aggregatedMap.size} 筆｜新增 ${addedCount}、合併 ${mergedCount}、略過 ${skippedCount}、失敗 0`,
-          });
-        }
-
-        const skipDetail = Object.entries(skipReasons).map(([k, v]) => `${k}:${v}`).join("、");
-        let summaryMsg = failedWriteCount > 0
-          ? t('toastImportSummaryWithFail', { added: addedCount, merged: mergedCount, skipped: skippedCount, failed: failedWriteCount })
-          : t('toastImportSummary', { added: addedCount, merged: mergedCount, skipped: skippedCount });
-        if (skipDetail) summaryMsg += `（${skipDetail}）`;
-        if (blankLocationCount > 0) summaryMsg += `｜${t('importBlankLocationNotice', { count: blankLocationCount })}`;
-        if (nameMismatchCount > 0) summaryMsg += `｜注意：${nameMismatchCount} 筆條碼與既有商品名稱不同`;
-        showToast(summaryMsg, failedWriteCount > 0 ? "error" : "success");
+        setShowAllSkipReasons(false);
+        setImportPreview({
+          fileName: file.name,
+          totalRows: data.length,
+          aggregatedCount: aggregatedItems.length,
+          addedCount: previewPlan.addedCount,
+          mergedCount: previewPlan.mergedCount,
+          skippedCount,
+          skipReasons,
+          skippedRows,
+          blankLocationCount,
+          nameMismatchCount,
+          previewRows: resolvedPreviewRows,
+          aggregatedItems,
+        });
       } catch (error) {
-        showToast(`${t('toastImportFail')}: ${error?.message || error}`, "error");
+        showToast(`${t('toastImportFail')}: ${formatFriendlyError(error, t)}`, "error");
       } finally {
         setIsImporting(false);
         e.target.value = null;
       }
     };
     reader.readAsBinaryString(file);
+  };
+
+  const handleConfirmImport = async () => {
+    if (!importPreview) return;
+    setIsImporting(true);
+    try {
+      const nowStr = new Date().toISOString();
+      const currentUserStr = getCurrentUserString();
+      const {
+        fileName,
+        aggregatedItems,
+        skippedCount,
+        skipReasons,
+        blankLocationCount,
+        nameMismatchCount,
+        addedCount: previewAdded,
+        mergedCount: previewMerged,
+      } = importPreview;
+
+      const plan = computeImportPlan(aggregatedItems, products, nowStr, currentUserStr);
+      const { updatedProducts, mergedExistingDeltas, finalNewProducts, addedCount, mergedCount } = plan;
+
+      let failedWriteCount = 0;
+      let failedChunksList = [];
+      if (useLocalMode) {
+        setProducts(updatedProducts);
+        localStorage.setItem(`expiry_products_${auth.store}`, JSON.stringify(updatedProducts));
+        setFailedImportChunks(null);
+        syncSnapshotToGoogleSheets(updatedProducts);
+        writeAuditLog({
+          action: "import",
+          productName: fileName,
+          note: `彙總 ${aggregatedItems.length} 筆｜新增 ${addedCount}、合併 ${mergedCount}、略過 ${skippedCount}、失敗 0`,
+        });
+      } else if (db && auth.store) {
+        const productsCol = db.collection("stores").doc(auth.store).collection("products");
+        const ops = [];
+        for (const prod of finalNewProducts) {
+          ops.push({ type: "set", ref: productsCol.doc(prod.id), data: prod });
+        }
+        for (const id in mergedExistingDeltas) {
+          const m = mergedExistingDeltas[id];
+          const updatePayload = {
+            quantity: window.firebase.firestore.FieldValue.increment(m.deltaQty),
+            receiveDate: m.receiveDate,
+            reminderDays: m.reminderDays,
+            updatedAt: m.updatedAt,
+            lastUpdatedBy: m.lastUpdatedBy,
+          };
+          if (m.deltaQty > 0) {
+            updatePayload.isSoldOut = false;
+          }
+          ops.push({
+            type: "update",
+            ref: productsCol.doc(id),
+            data: updatePayload,
+          });
+        }
+        const { failedOps, failedChunks } = await commitOperationsInChunks(db, ops, 400);
+        failedWriteCount = failedOps;
+        failedChunksList = failedChunks;
+        const importRunId = `imp_run_${Date.now()}`;
+        if (failedWriteCount === 0) {
+          setFailedImportChunks(null);
+          syncSnapshotToGoogleSheets(updatedProducts);
+        } else {
+          setFailedImportChunks({
+            importRunId,
+            fileName,
+            chunks: failedChunksList,
+            updatedProductsSnapshot: updatedProducts,
+          });
+        }
+        writeAuditLog({
+          action: "import",
+          productName: fileName,
+          note: `[${importRunId}] 彙總 ${aggregatedItems.length} 筆｜新增 ${addedCount}、合併 ${mergedCount}、略過 ${skippedCount}、失敗 ${failedWriteCount}`,
+        });
+      }
+
+      const skipDetail = Object.entries(skipReasons).map(([k, v]) => `${k}:${v}`).join("、");
+      let summaryMsg = failedWriteCount > 0
+        ? t('toastImportSummaryWithFail', { added: addedCount, merged: mergedCount, skipped: skippedCount, failed: failedWriteCount })
+        : t('toastImportSummary', { added: addedCount, merged: mergedCount, skipped: skippedCount });
+      if (addedCount !== previewAdded || mergedCount !== previewMerged) {
+        summaryMsg += ` ${t('importPreviewDiffNote', { added: addedCount, merged: mergedCount })}`;
+      }
+      if (skipDetail) summaryMsg += `（${skipDetail}）`;
+      if (blankLocationCount > 0) summaryMsg += `｜${t('importBlankLocationNotice', { count: blankLocationCount })}`;
+      if (nameMismatchCount > 0) summaryMsg += `｜注意：${nameMismatchCount} 筆條碼與既有商品名稱不同`;
+      showToast(summaryMsg, failedWriteCount > 0 ? "error" : "success");
+      setImportPreview(null);
+    } catch (error) {
+      showToast(`${t('toastImportFail')}: ${formatFriendlyError(error, t)}`, "error");
+    } finally {
+      setIsImporting(false);
+    }
   };
 
   const handleRetryFailedImportChunks = async () => {
@@ -2398,81 +2598,124 @@ export default function ExpiryManager() {
     setIsRetryingImport(false);
   };
 
-  let filteredProducts = products.filter((p) => {
-    const q = searchQuery.toLowerCase().trim();
-    const matchSearch = p.name.toLowerCase().includes(q) || String(p.barcode).toLowerCase().includes(q);
+  const stats = useMemo(() => {
+    let active = 0;
+    let dueToday = 0;
+    let due7Days = 0;
+    let warning = 0;
+    let expired = 0;
+    let invalid = 0;
+    let soldOut = 0;
+    const todayMs = new Date(getTodayStr()).getTime();
 
-    if (!matchSearch) return false;
-    if (filterCategory !== "all" && p.category !== filterCategory) return false;
-    if (filterLocation !== "all" && p.location !== filterLocation) return false;
-    
-    if (filterFloor !== "all") {
+    products.forEach((p) => {
+      if (p.isSoldOut || p.quantity <= 0) {
+        soldOut++;
+        return;
+      }
+      active++;
+      const st = getExpiryStatus(p.expiryDate, p.reminderDays, p.hasSecondReminder, p.reminderDays2);
+      if (st.status === "invalid") {
+        invalid++;
+        return;
+      }
+      if (st.status === "expired") expired++;
+      else if (st.status === "danger" || st.status === "warning") warning++;
+
+      const diffDays = Math.ceil((new Date(p.expiryDate).getTime() - todayMs) / (1000 * 60 * 60 * 24));
+      if (diffDays === 0) dueToday++;
+      if (diffDays >= 0 && diffDays <= 7) due7Days++;
+    });
+
+    return { active, dueToday, due7Days, warning, expired, invalid, soldOut };
+  }, [products, lang]);
+
+  const displayList = useMemo(() => {
+    const todayMs = new Date(getTodayStr()).getTime();
+    const q = searchQuery.toLowerCase().trim();
+
+    const filteredProducts = products.filter((p) => {
+      const matchSearch = p.name.toLowerCase().includes(q) || String(p.barcode).toLowerCase().includes(q);
+      if (!matchSearch) return false;
+      if (filterCategory !== "all" && p.category !== filterCategory) return false;
+      if (filterLocation !== "all" && p.location !== filterLocation) return false;
+
+      if (filterFloor !== "all") {
         const locUpper = (p.location || "").toUpperCase();
         if (!locUpper.startsWith(filterFloor)) return false;
-    }
+      }
 
-    const isActuallySoldOut = p.isSoldOut || p.quantity <= 0;
-    if (filterStatus === "sold_out") return isActuallySoldOut;
-    if (isActuallySoldOut) return false;
+      const isActuallySoldOut = p.isSoldOut || p.quantity <= 0;
+      if (filterStatus === "sold_out") return isActuallySoldOut;
+      if (isActuallySoldOut) return false;
 
-    if (filterStatus !== "all") {
-      const st = getExpiryStatus(p.expiryDate, p.reminderDays, p.hasSecondReminder, p.reminderDays2);
-      if (filterStatus === "warning" && st.status !== "danger" && st.status !== "warning") return false;
-      if (filterStatus === "expired" && st.status !== "expired") return false;
-      if (filterStatus === "invalid" && st.status !== "invalid") return false;
-    }
-    return true;
-  });
-
-  const groups = {};
-  filteredProducts.forEach((p) => {
-    const key = `${String(p.barcode).trim().toLowerCase()}_${String(p.name).trim()}`;
-    if (!groups[key]) {
-      groups[key] = { key, name: p.name, barcode: p.barcode, category: p.category, totalQuantity: 0, earliestExpiry: null, earliestReceive: null, firstLocation: "", hasInvalidDate: false, batches: [] };
-    }
-    if (!p.isSoldOut && p.quantity > 0) groups[key].totalQuantity += Number(p.quantity) || 0;
-    if (!isValidDateString(p.expiryDate)) groups[key].hasInvalidDate = true;
-    groups[key].batches.push(p);
-  });
-
-  let displayList = Object.values(groups).map((g) => {
-    g.batches.sort((a, b) => {
-      const aValid = isValidDateString(a.expiryDate);
-      const bValid = isValidDateString(b.expiryDate);
-      if (!aValid && bValid) return -1;
-      if (aValid && !bValid) return 1;
-      if (!aValid && !bValid) return 0;
-      return new Date(a.expiryDate) - new Date(b.expiryDate);
+      if (filterStatus !== "all") {
+        const st = getExpiryStatus(p.expiryDate, p.reminderDays, p.hasSecondReminder, p.reminderDays2);
+        if (filterStatus === "warning" && st.status !== "danger" && st.status !== "warning") return false;
+        if (filterStatus === "expired" && st.status !== "expired") return false;
+        if (filterStatus === "invalid" && st.status !== "invalid") return false;
+        if (filterStatus === "due_today" || filterStatus === "due_7days") {
+          if (st.status === "invalid") return false;
+          const diffDays = Math.ceil((new Date(p.expiryDate).getTime() - todayMs) / (1000 * 60 * 60 * 24));
+          if (filterStatus === "due_today" && diffDays !== 0) return false;
+          if (filterStatus === "due_7days" && (diffDays < 0 || diffDays > 7)) return false;
+        }
+      }
+      return true;
     });
-    if (g.batches.length > 0) {
-      const firstValid = g.batches.find((b) => isValidDateString(b.expiryDate));
-      g.earliestExpiry = firstValid ? new Date(firstValid.expiryDate).getTime() : Infinity;
-      g.firstLocation = g.batches[0].location || "未指定";
-      g.earliestReceive = Math.min(...g.batches.map(b => {
+
+    const groups = {};
+    filteredProducts.forEach((p) => {
+      const key = `${String(p.barcode).trim().toLowerCase()}_${String(p.name).trim()}`;
+      if (!groups[key]) {
+        groups[key] = { key, name: p.name, barcode: p.barcode, category: p.category, totalQuantity: 0, earliestExpiry: null, earliestReceive: null, firstLocation: "", hasInvalidDate: false, batches: [] };
+      }
+      if (!p.isSoldOut && p.quantity > 0) groups[key].totalQuantity += Number(p.quantity) || 0;
+      if (!isValidDateString(p.expiryDate)) groups[key].hasInvalidDate = true;
+      groups[key].batches.push(p);
+    });
+
+    const list = Object.values(groups).map((g) => {
+      g.batches.sort((a, b) => {
+        const aValid = isValidDateString(a.expiryDate);
+        const bValid = isValidDateString(b.expiryDate);
+        if (!aValid && bValid) return -1;
+        if (aValid && !bValid) return 1;
+        if (!aValid && !bValid) return 0;
+        return new Date(a.expiryDate) - new Date(b.expiryDate);
+      });
+      if (g.batches.length > 0) {
+        const firstValid = g.batches.find((b) => isValidDateString(b.expiryDate));
+        g.earliestExpiry = firstValid ? new Date(firstValid.expiryDate).getTime() : Infinity;
+        g.firstLocation = g.batches[0].location || "未指定";
+        g.earliestReceive = Math.min(...g.batches.map(b => {
           const tDate = isValidDateString(b.receiveDate) ? new Date(b.receiveDate).getTime() : Infinity;
           return isNaN(tDate) ? Infinity : tDate;
-      }));
-    } else {
-      g.earliestExpiry = Infinity;
-      g.earliestReceive = Infinity;
-      g.firstLocation = "";
-    }
-    return g;
-  });
+        }));
+      } else {
+        g.earliestExpiry = Infinity;
+        g.earliestReceive = Infinity;
+        g.firstLocation = "";
+      }
+      return g;
+    });
 
-  displayList.sort((a, b) => {
-    if (sortBy === "expiry") {
-      if (a.hasInvalidDate && !b.hasInvalidDate) return -1;
-      if (!a.hasInvalidDate && b.hasInvalidDate) return 1;
-    }
-    let result = 0;
-    if (sortBy === "expiry") result = (a.earliestExpiry || 0) - (b.earliestExpiry || 0);
-    else if (sortBy === "quantity") result = a.totalQuantity - b.totalQuantity;
-    else if (sortBy === "receiveDate") result = (a.earliestReceive || 0) - (b.earliestReceive || 0);
-    else if (sortBy === "location") result = a.firstLocation.localeCompare(b.firstLocation, "zh-TW");
-    else result = a.name.localeCompare(b.name, "zh-TW");
-    return sortOrder === "asc" ? result : -result;
-  });
+    list.sort((a, b) => {
+      if (sortBy === "expiry") {
+        if (a.hasInvalidDate && !b.hasInvalidDate) return -1;
+        if (!a.hasInvalidDate && b.hasInvalidDate) return 1;
+      }
+      let result = 0;
+      if (sortBy === "expiry") result = (a.earliestExpiry || 0) - (b.earliestExpiry || 0);
+      else if (sortBy === "quantity") result = a.totalQuantity - b.totalQuantity;
+      else if (sortBy === "receiveDate") result = (a.earliestReceive || 0) - (b.earliestReceive || 0);
+      else if (sortBy === "location") result = a.firstLocation.localeCompare(b.firstLocation, "zh-TW");
+      else result = a.name.localeCompare(b.name, "zh-TW");
+      return sortOrder === "asc" ? result : -result;
+    });
+
+    return list;
+  }, [products, searchQuery, filterCategory, filterLocation, filterFloor, filterStatus, sortBy, sortOrder, lang]);
 
   const totalPages = Math.max(1, Math.ceil(displayList.length / itemsPerPage));
   useEffect(() => {
@@ -2486,39 +2729,44 @@ export default function ExpiryManager() {
     else setSelectedIds(new Set(currentDisplayIds));
   };
 
-  const fifoIds = new Set();
-  const barcodeEarliest = {};
+  const fifoIds = useMemo(() => {
+    const ids = new Set();
+    const barcodeEarliest = {};
+    const todayStr = getTodayStr();
+    const todayMs = new Date(todayStr).getTime();
 
-  products.forEach((p) => {
-    if (p.isSoldOut || p.quantity <= 0) return;
-    if (!isValidDateString(p.expiryDate)) return;
-    const diff = Math.ceil((new Date(p.expiryDate) - new Date(getTodayStr())) / (1000 * 60 * 60 * 24));
+    products.forEach((p) => {
+      if (p.isSoldOut || p.quantity <= 0) return;
+      if (!isValidDateString(p.expiryDate)) return;
+      const diff = Math.ceil((new Date(p.expiryDate).getTime() - todayMs) / (1000 * 60 * 60 * 24));
 
-    if (diff >= 0) {
-      const barcodeKey = String(p.barcode).trim().toLowerCase();
-      const current = barcodeEarliest[barcodeKey];
-      const pExpiryTime = new Date(p.expiryDate).getTime();
-      const pReceiveTime = new Date(p.receiveDate || getTodayStr()).getTime();
+      if (diff >= 0) {
+        const barcodeKey = String(p.barcode).trim().toLowerCase();
+        const current = barcodeEarliest[barcodeKey];
+        const pExpiryTime = new Date(p.expiryDate).getTime();
+        const pReceiveTime = new Date(p.receiveDate || todayStr).getTime();
 
-      if (!current) {
-        barcodeEarliest[barcodeKey] = { ids: [p.id], expiryTime: pExpiryTime, receiveTime: pReceiveTime };
-      } else {
-        if (pExpiryTime < current.expiryTime) {
+        if (!current) {
           barcodeEarliest[barcodeKey] = { ids: [p.id], expiryTime: pExpiryTime, receiveTime: pReceiveTime };
-        } else if (pExpiryTime === current.expiryTime) {
-          if (pReceiveTime < current.receiveTime) {
+        } else {
+          if (pExpiryTime < current.expiryTime) {
             barcodeEarliest[barcodeKey] = { ids: [p.id], expiryTime: pExpiryTime, receiveTime: pReceiveTime };
-          } else if (pReceiveTime === current.receiveTime) {
-            current.ids.push(p.id);
+          } else if (pExpiryTime === current.expiryTime) {
+            if (pReceiveTime < current.receiveTime) {
+              barcodeEarliest[barcodeKey] = { ids: [p.id], expiryTime: pExpiryTime, receiveTime: pReceiveTime };
+            } else if (pReceiveTime === current.receiveTime) {
+              current.ids.push(p.id);
+            }
           }
         }
       }
-    }
-  });
+    });
 
-  Object.values(barcodeEarliest).forEach((item) => {
-    item.ids.forEach(id => fifoIds.add(id));
-  });
+    Object.values(barcodeEarliest).forEach((item) => {
+      item.ids.forEach(id => ids.add(id));
+    });
+    return ids;
+  }, [products]);
 
   const renderCalendar = () => {
     const year = calendarDate.getFullYear();
@@ -2594,18 +2842,21 @@ export default function ExpiryManager() {
               <Package className="w-8 h-8 text-[#FBD914]" /> {t('appTitle')}
             </h1>
             {!auth.store ? (
-              <div className="grid grid-cols-2 gap-3">
-                {stores.map((store, i) => (
-                  <button
-                    key={store}
-                    onClick={() => setAuth((prev) => ({ ...prev, store }))}
-                    className={`p-3 border-2 rounded-2xl font-bold text-lg transition-transform active:scale-95 ${
-                      STORE_COLORS[i % STORE_COLORS.length]
-                    }`}
-                  >
-                    {store}
-                  </button>
-                ))}
+              <div>
+                <p className="text-sm font-bold text-slate-500 mb-4">{t('selectStorePrompt')}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  {stores.map((store, i) => (
+                    <button
+                      key={store}
+                      onClick={() => setAuth((prev) => ({ ...prev, store }))}
+                      className={`p-3 min-h-[48px] border-2 rounded-2xl font-bold text-lg transition-transform active:scale-95 ${
+                        STORE_COLORS[i % STORE_COLORS.length]
+                      }`}
+                    >
+                      {store}
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : (
               <form
@@ -2616,7 +2867,7 @@ export default function ExpiryManager() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="text-gray-400 text-sm"
+                    className="text-gray-400 text-sm min-h-[44px] px-2 flex items-center"
                   >
                     <ChevronLeft className="w-4 h-4 inline" /> {t('change')}
                   </button>
@@ -2624,20 +2875,27 @@ export default function ExpiryManager() {
                     {auth.store} {t('store')}
                   </span>
                 </div>
-                <input
-                  type="text"
-                  placeholder={t('empIdPlaceholder')}
-                  required
-                  value={auth.empIdInput}
-                  onChange={(e) =>
-                    setAuth((prev) => ({ ...prev, empIdInput: e.target.value }))
-                  }
-                  className="w-full px-4 py-4 border-2 rounded-2xl font-bold text-center text-lg outline-none focus:border-[#0058a3] bg-gray-50 transition"
-                  autoFocus
-                />
+                <div className="text-left">
+                  <label htmlFor="empIdLoginInput" className="block text-xs font-black text-slate-700 mb-1">
+                    {t('empIdLabel')}
+                  </label>
+                  <p className="text-[11px] text-slate-500 mb-2">{t('empIdHelper')}</p>
+                  <input
+                    id="empIdLoginInput"
+                    type="text"
+                    placeholder={t('empIdPlaceholder')}
+                    required
+                    value={auth.empIdInput}
+                    onChange={(e) =>
+                      setAuth((prev) => ({ ...prev, empIdInput: e.target.value }))
+                    }
+                    className="w-full px-4 py-4 border-2 rounded-2xl font-bold text-center text-lg outline-none focus:border-[#0058a3] bg-gray-50 transition"
+                    autoFocus
+                  />
+                </div>
                 <button
                   type="submit"
-                  className="w-full py-4 bg-[#0058a3] text-[#FBD914] font-black rounded-xl text-lg hover:bg-[#004a89] transition shadow-md"
+                  className="w-full py-4 min-h-[48px] bg-[#0058a3] text-[#FBD914] font-black rounded-xl text-lg hover:bg-[#004a89] transition shadow-md"
                 >
                   {t('login')}
                 </button>
@@ -2651,7 +2909,7 @@ export default function ExpiryManager() {
             &copy; {new Date().getFullYear()} {t('copyright')}
           </span>
           <span className="text-[10px] text-white/50">
-            {t('designedBy')}
+            {t('designedBy')} · {t('versionLabel')} {APP_VERSION}
           </span>
         </div>
       </div>
@@ -2813,6 +3071,15 @@ export default function ExpiryManager() {
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-6">
+        {(useLocalMode || isOfflineBannerVisible) && (
+          <div className="mb-4 p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-50 text-amber-900 shadow-sm flex items-start gap-2.5">
+            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="text-xs">
+              <div className="font-black">{t('offlineBannerTitle')}</div>
+              <div className="text-amber-800 mt-0.5">{t('offlineBannerSub')}</div>
+            </div>
+          </div>
+        )}
         {failedImportChunks && failedImportChunks.chunks.length > 0 && (
           <div className="mb-4 p-4 rounded-2xl border-2 border-red-300 bg-red-50 text-red-800 shadow-sm">
             <div className="flex items-start justify-between gap-2 mb-2">
@@ -2855,134 +3122,124 @@ export default function ExpiryManager() {
             </button>
           </div>
         )}
-        {(() => {
-          const invalidCount = products.filter(
-            (p) =>
-              !p.isSoldOut &&
-              p.quantity > 0 &&
-              getExpiryStatus(p.expiryDate, p.reminderDays, p.hasSecondReminder, p.reminderDays2).status === "invalid"
-          ).length;
-          return invalidCount > 0 ? (
-            <div
-              onClick={() => {
-                setFilterStatus("invalid");
-                setCurrentPage(1);
-              }}
-              className={`cursor-pointer transition p-2.5 mb-3 rounded-xl border-2 flex items-center justify-between shadow-sm ${
-                filterStatus === "invalid"
-                  ? "bg-purple-700 border-purple-700 text-white"
-                  : "bg-purple-50 border-purple-300 text-purple-800"
-              }`}
-            >
-              <span className="text-xs font-black flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4" /> {t('invalidDateCount')}
-              </span>
-              <span className="text-sm font-black">
-                {invalidCount} {lang === "zh" ? "筆" : ""}
-              </span>
-            </div>
-          ) : null;
-        })()}
+        {stats.invalid > 0 && (
+          <div
+            onClick={() => {
+              setFilterStatus(filterStatus === "invalid" ? "all" : "invalid");
+              setCurrentPage(1);
+            }}
+            className={`cursor-pointer transition p-2.5 mb-3 rounded-xl border-2 flex items-center justify-between shadow-sm ${
+              filterStatus === "invalid"
+                ? "bg-purple-700 border-purple-700 text-white"
+                : "bg-purple-50 border-purple-300 text-purple-800"
+            }`}
+          >
+            <span className="text-xs font-black flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4" /> {t('invalidDateCount')}
+            </span>
+            <span className="text-sm font-black">
+              {stats.invalid} {lang === "zh" ? "筆" : ""}
+            </span>
+          </div>
+        )}
+        <div className="grid grid-cols-2 gap-2 mb-2">
+          <button
+            type="button"
+            onClick={() => {
+              setFilterStatus(filterStatus === "due_today" ? "all" : "due_today");
+              setCurrentPage(1);
+            }}
+            className={`cursor-pointer transition p-2.5 min-h-[56px] rounded-xl border-2 flex items-center justify-between px-4 shadow-sm ${
+              filterStatus === "due_today"
+                ? "bg-rose-600 border-rose-600 text-white"
+                : "bg-rose-50 border-rose-200 text-rose-700"
+            }`}
+          >
+            <span className="text-xs font-black">{t('dueToday')}</span>
+            <span className="text-xl font-black">{stats.dueToday}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFilterStatus(filterStatus === "due_7days" ? "all" : "due_7days");
+              setCurrentPage(1);
+            }}
+            className={`cursor-pointer transition p-2.5 min-h-[56px] rounded-xl border-2 flex items-center justify-between px-4 shadow-sm ${
+              filterStatus === "due_7days"
+                ? "bg-amber-500 border-amber-500 text-white"
+                : "bg-amber-50 border-amber-200 text-amber-800"
+            }`}
+          >
+            <span className="text-xs font-black">{t('due7Days')}</span>
+            <span className="text-xl font-black">{stats.due7Days}</span>
+          </button>
+        </div>
         <div
           className={`grid ${
             auth.role === "admin" ? "grid-cols-4" : "grid-cols-3"
           } gap-2 mb-5`}
         >
-          <div
+          <button
+            type="button"
             onClick={() => {
               setFilterStatus("all");
               setCurrentPage(1);
             }}
-            className={`cursor-pointer transition p-2 rounded-xl border-2 flex flex-col items-center justify-center shadow-sm ${
+            className={`cursor-pointer transition p-2 min-h-[56px] rounded-xl border-2 flex flex-col items-center justify-center shadow-sm ${
               filterStatus === "all"
                 ? "bg-[#0058a3] border-[#0058a3] text-white"
                 : "bg-white border-gray-200 text-slate-700"
             }`}
           >
-            <span className="text-xl font-black">
-              {products.filter((p) => !p.isSoldOut && p.quantity > 0).length}
-            </span>
+            <span className="text-xl font-black">{stats.active}</span>
             <span className="text-[10px] font-bold">{t('allProducts')}</span>
-          </div>
-          <div
+          </button>
+          <button
+            type="button"
             onClick={() => {
-              setFilterStatus("warning");
+              setFilterStatus(filterStatus === "warning" ? "all" : "warning");
               setCurrentPage(1);
             }}
-            className={`cursor-pointer transition p-2 rounded-xl border-2 flex flex-col items-center justify-center shadow-sm ${
+            className={`cursor-pointer transition p-2 min-h-[56px] rounded-xl border-2 flex flex-col items-center justify-center shadow-sm ${
               filterStatus === "warning"
                 ? "bg-orange-500 border-orange-500 text-white"
                 : "bg-orange-50 border-orange-200 text-orange-700"
             }`}
           >
-            <span className="text-xl font-black">
-              {
-                products.filter(
-                  (p) =>
-                    !p.isSoldOut &&
-                    p.quantity > 0 &&
-                    (getExpiryStatus(
-                      p.expiryDate,
-                      p.reminderDays,
-                      p.hasSecondReminder,
-                      p.reminderDays2
-                    ).status === "danger" ||
-                      getExpiryStatus(
-                        p.expiryDate,
-                        p.reminderDays,
-                        p.hasSecondReminder,
-                        p.reminderDays2
-                      ).status === "warning")
-                ).length
-              }
-            </span>
+            <span className="text-xl font-black">{stats.warning}</span>
             <span className="text-[10px] font-bold">{t('warning')}</span>
-          </div>
-          <div
+          </button>
+          <button
+            type="button"
             onClick={() => {
-              setFilterStatus("expired");
+              setFilterStatus(filterStatus === "expired" ? "all" : "expired");
               setCurrentPage(1);
             }}
-            className={`cursor-pointer transition p-2 rounded-xl border-2 flex flex-col items-center justify-center shadow-sm ${
+            className={`cursor-pointer transition p-2 min-h-[56px] rounded-xl border-2 flex flex-col items-center justify-center shadow-sm ${
               filterStatus === "expired"
                 ? "bg-red-600 border-red-600 text-white"
                 : "bg-red-50 border-red-200 text-red-600"
             }`}
           >
-            <span className="text-xl font-black">
-              {
-                products.filter(
-                  (p) =>
-                    !p.isSoldOut &&
-                    p.quantity > 0 &&
-                    getExpiryStatus(
-                      p.expiryDate,
-                      p.reminderDays,
-                      p.hasSecondReminder,
-                      p.reminderDays2
-                    ).status === "expired"
-                ).length
-              }
-            </span>
+            <span className="text-xl font-black">{stats.expired}</span>
             <span className="text-[10px] font-bold">{t('expired')}</span>
-          </div>
+          </button>
           {auth.role === "admin" && (
-            <div
+            <button
+              type="button"
               onClick={() => {
-                setFilterStatus("sold_out");
+                setFilterStatus(filterStatus === "sold_out" ? "all" : "sold_out");
                 setCurrentPage(1);
               }}
-              className={`cursor-pointer transition p-2 rounded-xl border-2 flex flex-col items-center justify-center shadow-sm ${
+              className={`cursor-pointer transition p-2 min-h-[56px] rounded-xl border-2 flex flex-col items-center justify-center shadow-sm ${
                 filterStatus === "sold_out"
                   ? "bg-gray-600 border-gray-600 text-white"
                   : "bg-gray-100 border-gray-200 text-gray-600"
               }`}
             >
-              <span className="text-xl font-black">
-                {products.filter((p) => p.isSoldOut || p.quantity <= 0).length}
-              </span>
+              <span className="text-xl font-black">{stats.soldOut}</span>
               <span className="text-[10px] font-bold">{t('soldOutList')}</span>
-            </div>
+            </button>
           )}
         </div>
 
@@ -3302,29 +3559,33 @@ export default function ExpiryManager() {
                               {t('soldOut')}
                             </div>
                           )}
-                          <div className="flex gap-1.5">
+                          <div className="flex gap-1.5 flex-wrap">
                             {!isActuallySoldOut && (
                               <>
                                 <button
+                                  type="button"
+                                  aria-label="-1"
                                   onClick={() => handleQuantityMinus(product)}
-                                  className="p-2 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-lg flex items-center gap-1 justify-center"
+                                  className="min-h-[44px] min-w-[44px] px-2.5 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg flex items-center gap-1 justify-center"
                                 >
                                   <Minus className="w-4 h-4" />
                                   <span className="text-xs font-bold">1</span>
                                 </button>
                                 <button
+                                  type="button"
                                   onClick={() => handleMarkSoldOut(product)}
-                                  className="p-2 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-lg text-xs font-bold flex items-center justify-center"
+                                  className="min-h-[44px] min-w-[44px] px-2.5 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg text-xs font-bold flex items-center justify-center"
                                 >
                                   {t('markSoldOut')}
                                 </button>
                                 {product.quantity > 1 && (
                                   <button
+                                    type="button"
                                     onClick={() => {
                                       setSplitData({ sourceId: product.id, qty: 1, location: "" });
                                       setIsSplitModalOpen(true);
                                     }}
-                                    className="p-2 text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg text-xs font-bold flex items-center justify-center"
+                                    className="min-h-[44px] min-w-[44px] px-2.5 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg text-xs font-bold flex items-center justify-center"
                                     title={t('splitStock')}
                                   >
                                     {t('split')}
@@ -3333,15 +3594,19 @@ export default function ExpiryManager() {
                               </>
                             )}
                             <button
+                              type="button"
+                              aria-label={t('editProduct')}
                               onClick={() => handleEdit(product)}
-                              className="p-2 text-[#0058a3] bg-blue-50 hover:bg-blue-100 rounded-lg flex items-center justify-center"
+                              className="min-h-[44px] min-w-[44px] p-2 text-[#0058a3] bg-blue-50 hover:bg-blue-100 rounded-lg flex items-center justify-center"
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
                             {auth.role === "admin" && (
                               <button
+                                type="button"
+                                aria-label="Delete"
                                 onClick={() => handleDelete(product.id)}
-                                className="p-2 text-red-600 bg-red-50 hover:bg-red-100 rounded-lg flex items-center justify-center"
+                                className="min-h-[44px] min-w-[44px] p-2 text-red-600 bg-red-50 hover:bg-red-100 rounded-lg flex items-center justify-center"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -3385,7 +3650,7 @@ export default function ExpiryManager() {
           &copy; {new Date().getFullYear()} {t('copyright')}
         </span>
         <span className="text-[10px] text-slate-300">
-          {t('designedBy')}
+          {t('designedBy')} · {t('versionLabel')} {APP_VERSION}
         </span>
       </footer>
 
@@ -4241,6 +4506,148 @@ export default function ExpiryManager() {
                   </>
                 );
               })()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {importPreview && (
+        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[96] flex items-center justify-center p-3 sm:p-6">
+          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
+            <div className="p-4 bg-[#0058a3] text-white flex justify-between items-center shrink-0">
+              <div>
+                <h2 className="text-lg font-black flex items-center gap-2">
+                  <FileUp className="w-5 h-5 text-[#FBD914]" /> {t('importPreviewTitle')}
+                </h2>
+                <p className="text-[11px] text-white/80 mt-0.5 truncate max-w-md">
+                  {t('importPreviewFile')}: {importPreview.fileName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImportPreview(null)}
+                className="p-2 hover:bg-white/20 rounded-full flex items-center justify-center"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 flex-1 overflow-y-auto space-y-4">
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 text-center">
+                <div className="p-2 rounded-xl bg-slate-100">
+                  <div className="text-lg font-black text-slate-800">{importPreview.totalRows}</div>
+                  <div className="text-[10px] font-bold text-slate-500">{t('importPreviewTotalRows')}</div>
+                </div>
+                <div className="p-2 rounded-xl bg-blue-50">
+                  <div className="text-lg font-black text-[#0058a3]">{importPreview.aggregatedCount}</div>
+                  <div className="text-[10px] font-bold text-[#0058a3]">{t('importPreviewAggCount')}</div>
+                </div>
+                <div className="p-2 rounded-xl bg-emerald-50">
+                  <div className="text-lg font-black text-emerald-700">{importPreview.addedCount}</div>
+                  <div className="text-[10px] font-bold text-emerald-700">{t('importPreviewAdd')}</div>
+                </div>
+                <div className="p-2 rounded-xl bg-indigo-50">
+                  <div className="text-lg font-black text-indigo-700">{importPreview.mergedCount}</div>
+                  <div className="text-[10px] font-bold text-indigo-700">{t('importPreviewMerge')}</div>
+                </div>
+                <div className="p-2 rounded-xl bg-red-50">
+                  <div className="text-lg font-black text-red-700">{importPreview.skippedCount}</div>
+                  <div className="text-[10px] font-bold text-red-700">{t('importPreviewSkip')}</div>
+                </div>
+              </div>
+
+              {(importPreview.blankLocationCount > 0 || importPreview.nameMismatchCount > 0) && (
+                <div className="flex flex-wrap gap-2 text-xs font-bold">
+                  {importPreview.blankLocationCount > 0 && (
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">
+                      {t('importPreviewBlankLoc')}: {importPreview.blankLocationCount}
+                    </span>
+                  )}
+                  {importPreview.nameMismatchCount > 0 && (
+                    <span className="px-2.5 py-1 rounded-lg bg-orange-50 border border-orange-200 text-orange-800">
+                      {t('importPreviewNameMismatch')}: {importPreview.nameMismatchCount}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {importPreview.skippedRows.length > 0 && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs">
+                  <div className="font-black text-red-800 mb-1.5">{t('importPreviewSkipReasons')}</div>
+                  <ul className="list-disc pl-5 space-y-0.5 text-red-700">
+                    {(showAllSkipReasons ? importPreview.skippedRows : importPreview.skippedRows.slice(0, 10)).map((s, idx) => (
+                      <li key={idx}>
+                        Row {s.rowNumber}: {s.reason}
+                      </li>
+                    ))}
+                  </ul>
+                  {importPreview.skippedRows.length > 10 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllSkipReasons((prev) => !prev)}
+                      className="mt-2 text-red-800 underline font-bold"
+                    >
+                      {showAllSkipReasons
+                        ? t('importPreviewCollapse')
+                        : t('importPreviewExpandAll', { count: importPreview.skippedRows.length })}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <h3 className="text-xs font-black text-slate-700 mb-2">{t('importPreviewDetailTitle')}</h3>
+                <div className="space-y-1.5">
+                  {importPreview.previewRows.map((row, idx) => (
+                    <div key={idx} className="p-2.5 rounded-xl border bg-slate-50 text-xs flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-800 truncate">
+                          #{row.rowNumber} {row.name} <span className="font-mono text-gray-400">({row.barcode})</span>
+                        </div>
+                        <div className="text-[11px] text-gray-500">
+                          {t('expiryShort')}: {row.expiryDate} · {t('qty')}: {row.quantity} · {row.location || t('locationUnassigned')}
+                          {row.reason ? ` · ${row.reason}` : ""}
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded font-black text-[11px] shrink-0 ${
+                          row.actionType === "add"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : row.actionType === "merge"
+                            ? "bg-indigo-100 text-indigo-800"
+                            : "bg-red-100 text-red-700"
+                        }`}
+                      >
+                        {row.actionType === "add"
+                          ? t('importPreviewActionAdd')
+                          : row.actionType === "merge"
+                          ? t('importPreviewActionMerge')
+                          : t('importPreviewActionSkip')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 bg-gray-50 border-t flex gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setImportPreview(null)}
+                disabled={isImporting}
+                className="px-5 py-3 min-h-[44px] bg-white border-2 text-slate-600 font-black rounded-xl text-sm"
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmImport}
+                disabled={isImporting || importPreview.aggregatedCount === 0}
+                className="flex-1 px-5 py-3 min-h-[44px] bg-[#0058a3] text-[#FBD914] font-black rounded-xl text-sm shadow-md disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {isImporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                {t('importPreviewConfirm')}
+              </button>
             </div>
           </div>
         </div>
